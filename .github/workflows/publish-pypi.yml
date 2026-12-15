@@ -5,27 +5,36 @@
 # wheel. No build matrix, no platform targets.
 #
 # Triggers:
-#   - push of a tag matching v*, which builds and publishes
-#   - workflow_dispatch, which builds and checks everything, and only publishes
-#     when the publish input is ticked
+#   - push of a tag matching v*, which builds, checks and publishes to PyPI
+#   - workflow_dispatch, which builds and checks everything and publishes
+#     nothing
 #
-# The dry run is a workflow_dispatch with the publish box left unticked. It
-# builds, gates the version, validates the metadata and imports the built
-# wheel, then stops without uploading anything.
+# The dry run is a workflow_dispatch. It builds, gates the version, validates
+# the metadata and imports the built wheel, then stops without uploading
+# anything.
 #
-# Tag routing:
-#   - a tag containing a, b or rc carries a PEP 440 prerelease segment and
-#     publishes to TestPyPI
-#   - any other v* tag publishes to production PyPI
-#   Tags must be the letter v followed by a PEP 440 version. A tag holding the
-#   letters a, b or rc anywhere routes to TestPyPI, so a stable tag must not
-#   contain them.
+# Tags must be the letter v followed by the version that pyproject.toml,
+# src/zeusdb/__init__.py, docs/source/conf.py and uv.lock declare, in its
+# canonical PEP 440 spelling. The build job's version gate fails the run
+# where any of them disagrees.
 #
-# A workflow_dispatch run can only ever reach TestPyPI. Production publishing
-# requires a stable tag.
+# Every tool the build job installs is pinned to an exact version and checked
+# against a published hash:
+#   - uv, by its version and the SHA-256 GitHub publishes for its Linux
+#     archive, both in env below, which setup-uv checks
+#   - CPython, by the exact build uv installs, which uv checks against the
+#     SHA-256 in its own list of builds
+#   - hatchling, twine and every package they need, by
+#     .github/requirements/build.txt, installed with --require-hashes, wheels
+#     only and no dependency resolution
+# Dependabot raises the action pins and the versions the requirements file
+# pins. The uv version, its checksum and the CPython build move by hand, each
+# proven by a dispatch run. The import check of the built wheel resolves
+# zeusdb-vector-database and NumPy afresh from the index, as CI does, since it
+# proves the declared range.
 #
-# This filename is registered in the PyPI and TestPyPI Trusted Publisher
-# records. Renaming this file breaks publishing until both records are updated.
+# This filename is registered in the PyPI Trusted Publisher record. Renaming
+# this file breaks publishing until the record is updated.
 name: Publish
 
 on:
@@ -33,15 +42,19 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
-    inputs:
-      publish:
-        description: 'Publish to TestPyPI'
-        required: false
-        default: false
-        type: boolean
 
 permissions:
   contents: read
+
+env:
+  # uv, and the SHA-256 GitHub publishes for uv-x86_64-unknown-linux-gnu.tar.gz
+  # at that version.
+  PINNED_UV_VERSION: "0.13.13"
+  PINNED_UV_SHA256_LINUX: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+  # The CPython build uv installs for the build job, as uv names it.
+  PINNED_CPYTHON_LINUX: cpython-3.13.18-linux-x86_64-gnu
+  # uv takes no interpreter from the runner image.
+  UV_PYTHON_PREFERENCE: only-managed
 
 jobs:
   build:
@@ -50,45 +63,91 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
-          python-version: "3.13"
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.PINNED_UV_VERSION }}
+          checksum: ${{ env.PINNED_UV_SHA256_LINUX }}
+          # A release build restores nothing from the Actions cache.
+          enable-cache: false
 
       - name: Install tools
-        run: pip install hatch twine
-
-      - name: Check the version is consistent
-        # pyproject.toml and src/zeusdb/__init__.py both carry the version, and
-        # a tagged run must agree with both. docs/source/conf.py carries a
-        # third copy and is deliberately not gated here, because a stale
-        # documentation string must not block a release.
+        # hatchling, twine and every package they need, into an environment of
+        # their own on the pinned CPython, each at the exact version and with
+        # the hashes .github/requirements/build.txt names, from wheels alone.
         run: |
-          project_version=$(hatch version)
-          module_version=$(grep -oP '^__version__ = "\K[^"]+' src/zeusdb/__init__.py)
-          echo "pyproject.toml:        $project_version"
-          echo "src/zeusdb/__init__.py: $module_version"
-          if [ "$project_version" != "$module_version" ]; then
-            echo "::error::pyproject.toml and src/zeusdb/__init__.py disagree"
-            exit 1
-          fi
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            tag_version="${GITHUB_REF_NAME#v}"
-            echo "tag:                   $tag_version"
-            if [ "$tag_version" != "$project_version" ]; then
-              echo "::error::tag ${GITHUB_REF_NAME} does not match version $project_version"
-              exit 1
-            fi
-          fi
+          uv venv "$RUNNER_TEMP/tools" --python "$PINNED_CPYTHON_LINUX"
+          uv pip install --python "$RUNNER_TEMP/tools" --require-hashes --only-binary :all: --no-deps -r .github/requirements/build.txt
+
+      - name: Check the declared versions agree
+        # pyproject.toml, src/zeusdb/__init__.py, the release docs/source/conf.py
+        # sets, the version uv.lock records for this package and the tag of a
+        # tagged run are parsed with the packaging library that
+        # .github/requirements/build.txt pins. Each must be a PEP 440 version in
+        # its canonical spelling with no local label, and all must be one text,
+        # so a tag such as v0.3 or v0.3.0.0 is refused for the version 0.3.0.
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          "$RUNNER_TEMP/tools/bin/python" - <<'PY'
+          import os, pathlib, re, sys, tomllib
+          from packaging.version import InvalidVersion, Version
+
+          def fail(message):
+              print(f"::error::{message}")
+              sys.exit(1)
+
+          def read(path):
+              return pathlib.Path(path).read_text(encoding="utf-8")
+
+          declared = {"pyproject.toml": tomllib.loads(read("pyproject.toml"))["project"]["version"]}
+          for path, pattern in (
+              ("src/zeusdb/__init__.py", r'^__version__ = "([^"]+)"$'),
+              ("docs/source/conf.py", r"^release = '([^']+)'$"),
+          ):
+              found = re.search(pattern, read(path), re.MULTILINE)
+              if found is None:
+                  fail(f"{path} declares no version")
+              declared[path] = found.group(1)
+          locked = [package for package in tomllib.loads(read("uv.lock"))["package"]
+                    if package["name"] == "zeusdb" and package.get("source") == {"editable": "."}]
+          if len(locked) != 1:
+              fail("uv.lock records no single entry for this package")
+          declared["uv.lock"] = locked[0]["version"]
+          if os.environ["REF_TYPE"] == "tag":
+              ref_name = os.environ["REF_NAME"]
+              if not ref_name.startswith("v"):
+                  fail(f"tag {ref_name} does not start with v")
+              declared[f"tag {ref_name}"] = ref_name[1:]
+
+          for source, text in declared.items():
+              try:
+                  version = Version(text)
+              except InvalidVersion:
+                  fail(f"{source} declares {text!r}, which is not a PEP 440 version")
+              if str(version) != text:
+                  fail(f"{source} declares {text!r}, which is not the canonical spelling {str(version)!r}")
+              if version.local is not None:
+                  fail(f"{source} declares {text!r}, which carries a local label PyPI rejects")
+          width = max(len(source) for source in declared)
+          for source, text in declared.items():
+              print(f"{source:{width}}  {text}")
+          if len(set(declared.values())) != 1:
+              fail("the declared versions disagree: "
+                   + ", ".join(f"{source} says {text}" for source, text in declared.items()))
+          PY
 
       - name: Build package
-        run: hatch build
+        run: |
+          "$RUNNER_TEMP/tools/bin/python" -m hatchling build
 
       - name: Record a SHA-256 digest of every artefact
         # Taken immediately after the build. The artefacts leave this job
-        # through the artifact store and the publish jobs verify what they
-        # download against these digests before attesting or uploading, so a
+        # through the artifact store and the publish job verifies what it
+        # downloads against these digests before attesting or uploading, so a
         # file changed by a later step here, in the store or in transit is
         # caught. The digests travel as a separate artifact, because the
         # publish step uploads every file under dist.
@@ -108,23 +167,26 @@ jobs:
           file dist/* || true
 
       - name: Validate distribution metadata with Twine
-        run: twine check --strict dist/*
+        run: |
+          "$RUNNER_TEMP/tools/bin/twine" check --strict dist/*
 
       - name: Install and import the built wheel
         # Catches a wheel that builds but does not import, and confirms the
         # declared constraint resolves to something providing every re-exported
         # name. This is the test suite's job too, but the suite runs against
         # the working tree and this runs against the artifact being published.
+        # It runs on the pinned CPython, and resolves zeusdb-vector-database and
+        # NumPy afresh from the index.
         run: |
-          python -m venv /tmp/smoke
-          /tmp/smoke/bin/pip install --quiet dist/*.whl
-          /tmp/smoke/bin/python -c "
+          uv venv "$RUNNER_TEMP/smoke" --python "$PINNED_CPYTHON_LINUX"
+          uv pip install --python "$RUNNER_TEMP/smoke" dist/*.whl
+          "$RUNNER_TEMP/smoke/bin/python" -c "
           import zeusdb
           print('zeusdb', zeusdb.__version__)
           for name in zeusdb.__all__:
               getattr(zeusdb, name)
-          import zeusdb.logging_config
-          print('resolved every name in __all__ and the logging_config submodule')
+          from zeusdb.logging_config import get_logger, operation_context
+          print('resolved every name in __all__, get_logger and operation_context')
           "
 
       - name: Upload distributions
@@ -139,80 +201,12 @@ jobs:
           name: digests
           path: digests
 
-  publish-testpypi:
-    name: Publish to TestPyPI
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    # Prerelease tags, and dispatch runs with the publish box ticked.
-    if: >-
-      ${{ (github.event_name == 'push'
-      && (contains(github.ref_name, 'a')
-      || contains(github.ref_name, 'b')
-      || contains(github.ref_name, 'rc')))
-      || (github.event_name == 'workflow_dispatch' && inputs.publish) }}
-    needs: build
-    permissions:
-      # Used to sign the release artifacts
-      id-token: write
-      # Used to generate artifact attestation
-      attestations: write
-    environment:
-      name: testpypi
-      url: https://test.pypi.org/project/zeusdb/
-    steps:
-      - name: Download distributions
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: dist
-          path: dist
-
-      - name: Download the digests recorded at build time
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: digests
-          path: digests
-
-      - name: Verify every artefact against the digest recorded when it was built
-        # Before attestation and before upload, so nothing is signed or
-        # published that is not byte for byte what the build job produced.
-        # Two checks: every file in dist has a recorded digest, and every
-        # recorded digest matches. --strict makes a malformed line a failure
-        # rather than a warning.
-        run: |
-          set -euo pipefail
-          cat digests/SHA256SUMS
-          expected=$(wc -l < digests/SHA256SUMS)
-          actual=$(ls -1 dist | wc -l)
-          if [ "$expected" -ne "$actual" ]; then
-            echo "::error::dist holds $actual file(s) but $expected digest line(s) were recorded at build time."
-            exit 1
-          fi
-          cd dist
-          sha256sum --check --strict ../digests/SHA256SUMS
-
-      - name: Generate artifact attestation
-        uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
-        with:
-          subject-path: 'dist/*'
-
-      - name: Publish to TestPyPI
-        uses: pypa/gh-action-pypi-publish@dc37677b2e1c63e2034f94d8a5b11f265b73ba33 # v1.14.2
-        with:
-          packages-dir: dist
-          repository-url: https://test.pypi.org/legacy/
-          attestations: true
-          skip-existing: true
-
   publish-pypi:
     name: Publish to PyPI
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Stable tags only. A dispatch run never reaches production.
-    if: >-
-      ${{ github.event_name == 'push'
-      && !(contains(github.ref_name, 'a')
-      || contains(github.ref_name, 'b')
-      || contains(github.ref_name, 'rc')) }}
+    # A tag push only. A dispatch run never publishes.
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     permissions:
       # Used to sign the release artifacts

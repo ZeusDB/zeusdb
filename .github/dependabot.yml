@@ -1,0 +1,34 @@
+# Dependabot. Two ecosystems, both weekly on the same morning.
+#
+# github-actions raises the pinned commit SHA and the version comment beside
+# it for every action under .github/workflows, grouped into one pull request.
+#
+# pip raises the hash-pinned tools under .github/requirements, grouped into
+# one pull request.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Sydney
+    groups:
+      actions:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: pip
+    directory: /.github/requirements
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Sydney
+    groups:
+      requirements:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
