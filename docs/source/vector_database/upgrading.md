@@ -1,6 +1,6 @@
 # Upgrading
 
-`zeusdb` pins `zeusdb-vector-database` to one minor series at a time, so a breaking release of the vector database reaches you only when `zeusdb` moves its constraint. The constraint is `zeusdb-vector-database>=0.8.0,<0.9.0`, so installing or upgrading `zeusdb` brings in the 0.8.0 series. Read the section for the series you are coming from before upgrading.
+`zeusdb` pins `zeusdb-vector-database` to one minor series at a time, so a breaking release of the vector database reaches you only when `zeusdb` moves its constraint. The constraint is `zeusdb-vector-database>=0.15.0,<0.16.0`, so installing or upgrading `zeusdb` brings in the 0.15.0 series. Read the section for the series you are coming from before upgrading.
 
 ## Upgrading to 0.8.0
 
@@ -88,4 +88,4 @@ Wheels are published for Linux x86_64 and aarch64 (glibc and musl), macOS Apple 
 
 ## The `zeusdb` package
 
-`zeusdb` re-exports the full public surface of the vector database (`VectorDatabase`, `HNSWIndex`, `AddResult`, `init_logging`, `init_file_logging`, `is_logging_initialized`, `shutdown_logging`) and provides the `zeusdb.logging_config` helpers the integration packages import, documented under [Logging](logging.md). It pins `zeusdb-vector-database>=0.8.0,<0.9.0`, so a future breaking release will not reach you automatically.
+`zeusdb` re-exports the full public surface of the vector database (`VectorDatabase`, `HNSWIndex`, `AddResult`, `init_logging`, `init_file_logging`, `is_logging_initialized`, `shutdown_logging`) and provides the `zeusdb.logging_config` helpers the integration packages import, documented under [Logging](logging.md). It pins `zeusdb-vector-database>=0.15.0,<0.16.0`, so a future breaking release will not reach you automatically.

@@ -13,6 +13,10 @@
 # The project is installed rather than placed on the path, because
 # tests/test_dependency_constraint.py reads the declared requirement from
 # installed distribution metadata.
+#
+# uv itself is pinned to an exact version and checked against the SHA-256
+# GitHub publishes for its Linux archive, both in env below. The two move by
+# hand, each proven by a run.
 name: CI
 
 on:
@@ -28,6 +32,12 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # uv, and the SHA-256 GitHub publishes for uv-x86_64-unknown-linux-gnu.tar.gz
+  # at that version.
+  PINNED_UV_VERSION: "0.13.13"
+  PINNED_UV_SHA256_LINUX: f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,16 +45,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14", "3.15"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python-version }}
 
-      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
+          version: ${{ env.PINNED_UV_VERSION }}
+          checksum: ${{ env.PINNED_UV_SHA256_LINUX }}
           enable-cache: true
           cache-dependency-glob: pyproject.toml
 

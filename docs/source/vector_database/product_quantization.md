@@ -246,13 +246,13 @@ try:
         "hnsw", dim=16, space="l1", expected_size=20000,
         quantization_config={"type": "pq", "subvectors": 4, "bits": 8, "training_size": 1000},
     )
-except RuntimeError as exc:
+except ValueError as exc:
     print(str(exc).split(".")[0])
 ```
 
 *Output*
 ```text
-Failed to create HNSW index: space='l1' cannot be quantized
+space='l1' cannot be product quantized
 ```
 
 A quantized graph works from tables of squared L2 distances to the codebook. `l2` and `cosine` can both be recovered from those, using the codebook's own centroid norms where the conversion needs them. The two below are refused, each for its own reason.

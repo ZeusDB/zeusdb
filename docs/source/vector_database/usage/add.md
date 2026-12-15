@@ -196,10 +196,10 @@ print(partial.errors)
 ['vec_1', 'vec_2']
 ['a', 'b']
 ['ok'] 1 1
-['Batch parsing error: ValueError: Vector dimension mismatch: expected 4, got 1']
+['Vector bad: Vector dimension mismatch: expected 4, got 1']
 ```
 
-On the separate-arrays formats the error message does not name the record, so `ids` is how you learn which records went in. On the single-object and list-of-objects formats the message is prefixed with the record's ID, as `Vector bad: ...`.
+On every format the error message is prefixed with the record's ID, as `Vector bad: ...`.
 
 <br />
 

@@ -1,6 +1,6 @@
 [project]
 name = "zeusdb"
-version = "0.2.0"
+version = "0.3.0"
 description = "Ultra-light and blazingly-fast database management system"
 readme = "README.md"
 authors = [
@@ -21,6 +21,7 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: Implementation :: CPython",
     "Intended Audience :: Developers",
     "Topic :: Scientific/Engineering",
@@ -44,12 +45,14 @@ keywords = [
   "approximate nearest neighbor",
   "approximate nearest neighbor search",
 ]
-# Floored at 0.8.0 because the names re-exported from src/zeusdb/__init__.py
-# do not all exist below it. Capped below 0.9.0 because this package mirrors a
-# public surface it does not control, and 0.5.0 reached users of an uncapped
-# >=0.4.1 carrying seventeen breaking changes nobody had opted into.
+# Pinned to one minor series of zeusdb-vector-database. Floored at 0.15.0,
+# the release whose messages and saved files the executed documentation
+# samples print, and which provides every name src/zeusdb/__init__.py
+# re-exports. Capped below 0.16.0 because this package mirrors a public
+# surface it does not control, so a new minor series reaches users only once
+# this package has been checked against it.
 dependencies = [
-  "zeusdb-vector-database>=0.8.0,<0.9.0",
+  "zeusdb-vector-database>=0.15.0,<0.16.0",
 ]
 
 [project.optional-dependencies]
@@ -57,19 +60,24 @@ dev = [
   "pytest>=8.4.0",
 ]
 docs = [
-  "sphinx",
-  "pydata-sphinx-theme",
-  "myst-parser",
-  "sphinx-autobuild",
-  "sphinx-design",
-  "linkify-it-py",
-  "sphinx-sitemap",
+  "sphinx; python_full_version >= '3.11.5'",
+  "pydata-sphinx-theme; python_full_version >= '3.11.5'",
+  "myst-parser; python_full_version >= '3.11.5'",
+  "sphinx-autobuild; python_full_version >= '3.11.5'",
+  "sphinx-design; python_full_version >= '3.11.5'",
+  "linkify-it-py; python_full_version >= '3.11.5'",
+  "sphinx-sitemap; python_full_version >= '3.11.5'",
 ]
 
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+# The release workflow's tool list and the Dependabot configuration, which
+# the sdist does not carry.
+exclude = ["/.github/requirements", "/.github/dependabot.yml"]
 
 [tool.pytest.ini_options]
 # Scopes collection to the tests directory.

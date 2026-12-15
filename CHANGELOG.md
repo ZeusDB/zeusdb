@@ -7,6 +7,58 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [0.3.0] - 2026-12-15
+
+### Added
+
+- Python 3.15 support, with the `Programming Language :: Python :: 3.15` classifier.
+- Through `zeusdb-vector-database` 0.10.0 to 0.14.0, scalar quantization with `quantization_config={"type": "int8"}`, sparse vectors and text search with `query()` and `explain()`, a write-ahead journal with `journal_to()`, `checkpoint()`, `backup()` and `load(repair=True)`, and an index's `identity` and `recovery`.
+
+### Changed
+
+- `zeusdb-vector-database` constraint from `>=0.8.0,<0.9.0` to `>=0.15.0,<0.16.0`.
+- Regenerated `uv.lock`, which pins `zeusdb-vector-database` 0.15.1.
+- The `docs` extra installs its packages on Python 3.11.5 and later.
+- A user of `zeusdb` 0.2.0 meets these changes of `zeusdb-vector-database` 0.9.0 to 0.15.1, which its own changelog states in full.
+  - Every save writes format 5.0.0, which an environment holding `zeusdb` 0.2.0 cannot open. A directory an older release saved opens, and its next save writes 5.0.0. A save leaves `<path>.zdblock` beside the directory.
+  - `save()` refuses a path that holds a file or a folder of other files, and writes nothing.
+  - A record's metadata holds JSON values alone. `add()` names in `errors` a record whose metadata holds another type, such as a `datetime`, a `uuid.UUID`, a `Decimal`, a `tuple` or a `set`. A string given as metadata is kept under `text`, and another JSON value under `value`.
+  - Metadata comes back with its keys in code point order.
+  - `add()` names in `errors` a record whose id is not a string, and raises `TypeError` for a batch whose `ids`, metadata, `sparse` or `texts` is not a list, `None` among them.
+  - A record refused in a batch of parallel lists is named by its id in `errors`, and the records after it go in.
+  - `create()` raises `ValueError` for a value outside its range, an unsupported `space` or a refused `indexed_fields` entry, and `TypeError` for an argument of the wrong type, in place of `RuntimeError`. Product quantization refuses `l1` and `dot` with `ValueError`.
+  - `add()`, `search()` and `query()` refuse a vector of an `l2`, `dot` or `l1` index whose Euclidean norm passes 2^62, and an array whose dtype is neither integer nor floating.
+  - `init_logging()` and `init_file_logging()` raise `ValueError` for a level they cannot read, and `init_file_logging()` raises `OSError` for a folder it cannot make.
+  - A panic inside the engine stops the index, and that call and every call after it on the index raise `RuntimeError`.
+  - A search orders a record whose distance to the query is not a number last, with a score of infinity.
+  - The default rerank fetch of a product quantized index is held under a ceiling.
+
+---
+
+## [0.2.0] - 2026-08-26
+
+### Added
+
+- `shutdown_logging` is importable from `zeusdb`, completing the re-export of `zeusdb-vector-database` 0.8.0's public surface.
+- Documentation for the 0.8.0 surface: `space="dot"`, boolean filter composition, the `nin`, `any`, `all`, `exists`, `is_missing` and `is_null` operators, `indexed_fields`, `len()`, `in`, `count()`, `remove_points()`, `remove_where()`, `delete()`, `clear()`, `update_metadata()`, `rebuild()`, `shrink_to_fit()`, `list()` paging with `offset` and `after`, `get_records(strict=True)`, `AddResult.ids`, the read-only index properties, `shutdown_logging()` and the exit drain, atomic saves and per-artefact digests, the ceilings on `dim`, `ef_construction`, `top_k` and `ef_search`, and the quantization refusals for `l1` and `dot`.
+- Documentation for `zeusdb.logging_config.get_logger` and `operation_context` on the logging page.
+- An "Upgrading to 0.8.0" section on the upgrading page.
+- The vector database landing page's code samples run under the documentation sample test.
+
+### Changed
+
+- `zeusdb-vector-database` constraint from `>=0.5.0,<0.6.0` to `>=0.8.0,<0.9.0`.
+- Regenerated `uv.lock`, which pins `zeusdb-vector-database` 0.8.0.
+- The dependency floor test requires 0.8.0, the release that first exported `shutdown_logging`.
+- Documentation corrected for 0.8.0: `dim` is required, a filter decides which records are ranked, the saved graph is one file, saves are atomic and verified, `save()` and `load()` print nothing, every log level spelling is accepted, `list()` returns arrival order, `quantized_with_raw` holds more memory than an unquantized index, and the memory, search and training figures are re-measured.
+- README quick start output matches what the current release prints, and the Python badge lists 3.14.
+
+### Fixed
+
+- The LlamaIndex guide listed `IS_EMPTY` as a supported filter operator; the adapter translates it to an operator the backend refuses.
+
+---
+
 ## [0.1.0] - 2026-08-11
 
 ### Added
@@ -168,32 +220,5 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `publish-pypi.yml` for trusted publishing to PyPI.
   - `publish-check.yml` for build verification without publishing.
 - `CHANGELOG.md` following Keep a Changelog format.
-
----
-
-## [0.2.0] - 2026-08-26
-
-### Added
-
-- `shutdown_logging` is importable from `zeusdb`, completing the re-export of `zeusdb-vector-database` 0.8.0's public surface.
-- Documentation for the 0.8.0 surface: `space="dot"`, boolean filter composition, the `nin`, `any`, `all`, `exists`, `is_missing` and `is_null` operators, `indexed_fields`, `len()`, `in`, `count()`, `remove_points()`, `remove_where()`, `delete()`, `clear()`, `update_metadata()`, `rebuild()`, `shrink_to_fit()`, `list()` paging with `offset` and `after`, `get_records(strict=True)`, `AddResult.ids`, the read-only index properties, `shutdown_logging()` and the exit drain, atomic saves and per-artefact digests, the ceilings on `dim`, `ef_construction`, `top_k` and `ef_search`, and the quantization refusals for `l1` and `dot`.
-- Documentation for `zeusdb.logging_config.get_logger` and `operation_context` on the logging page.
-- An "Upgrading to 0.8.0" section on the upgrading page.
-- The vector database landing page's code samples run under the documentation sample test.
-
-### Changed
-
-- `zeusdb-vector-database` constraint from `>=0.5.0,<0.6.0` to `>=0.8.0,<0.9.0`.
-- Regenerated `uv.lock`, which pins `zeusdb-vector-database` 0.8.0.
-- The dependency floor test requires 0.8.0, the release that first exported `shutdown_logging`.
-- Documentation corrected for 0.8.0: `dim` is required, a filter decides which records are ranked, the saved graph is one file, saves are atomic and verified, `save()` and `load()` print nothing, every log level spelling is accepted, `list()` returns arrival order, `quantized_with_raw` holds more memory than an unquantized index, and the memory, search and training figures are re-measured.
-- README quick start output matches what the current release prints, and the Python badge lists 3.14.
-
-### Fixed
-
-- The LlamaIndex guide listed `IS_EMPTY` as a supported filter operator; the adapter translates it to an operator the backend refuses.
-
-### Removed
-<!-- Add removals/deprecations here -->
 
 ---
