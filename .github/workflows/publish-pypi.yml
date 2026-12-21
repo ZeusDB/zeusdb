@@ -9,9 +9,9 @@
 #   - workflow_dispatch, which builds and checks everything and publishes
 #     nothing
 #
-# The dry run is a workflow_dispatch. It builds, gates the version, validates
-# the metadata and imports the built wheel, then stops without uploading
-# anything.
+# The dry run is a workflow_dispatch. It builds, gates the version, checks the
+# files in dist and in both distributions, validates the metadata and imports
+# the built wheel, then stops without uploading anything.
 #
 # Tags must be the letter v followed by the version that pyproject.toml,
 # src/zeusdb/__init__.py, docs/source/conf.py and uv.lock declare, in its
@@ -158,13 +158,69 @@ jobs:
           sha256sum -- * > ../digests/SHA256SUMS
           cat ../digests/SHA256SUMS
 
-      - name: Inspect build artifacts
+      - name: Check what dist, the wheel and the sdist hold
         run: |
-          echo "Contents of dist/ directory:"
-          ls -lh dist/
-          echo ""
-          echo "File types of artifacts:"
-          file dist/* || true
+          "$RUNNER_TEMP/tools/bin/python" - <<'PY'
+          import collections, pathlib, subprocess, sys, tarfile, tomllib, zipfile
+
+          def fail(*messages):
+              for message in messages:
+                  print(f"::error::{message}")
+              sys.exit(1)
+
+          def compare(archive, held, expected):
+              extra = sorted((collections.Counter(held) - collections.Counter(expected)).elements())
+              missing = sorted((collections.Counter(expected) - collections.Counter(held)).elements())
+              if extra or missing:
+                  return [f"{archive} differs from its list of {len(expected)} files, "
+                          f"holding {extra} beyond it and lacking {missing}"]
+              return []
+
+          pyproject = tomllib.loads(pathlib.Path("pyproject.toml").read_text(encoding="utf-8"))
+          version = pyproject["project"]["version"]
+          stem = f"zeusdb-{version}"
+          wheel = f"{stem}-py3-none-any.whl"
+          sdist = f"{stem}.tar.gz"
+          package = [
+              "zeusdb/__init__.py",
+              "zeusdb/logging_config.py",
+              "zeusdb/py.typed",
+          ]
+          wheel_files = sorted(package + [f"{stem}.dist-info/{name}"
+                                          for name in ("METADATA", "RECORD", "WHEEL", "licenses/LICENSE", "licenses/NOTICE")])
+
+          table = pyproject
+          for key in ("tool", "hatch", "build", "targets", "sdist"):
+              table = table.get(key, {})
+          excluded = table.get("exclude", [])
+          for pattern in excluded:
+              if not pattern.startswith("/") or pattern.endswith("/") or any(mark in pattern for mark in "*?[]\\"):
+                  fail(f"pyproject.toml excludes {pattern!r} from the sdist, where this step matches only "
+                       "a path that starts with /, ends with a name and holds no wildcard")
+          tracked = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout.decode("utf-8")
+          kept = [path for path in tracked.split("\0") if path and not any(
+              path == pattern[1:] or path.startswith(pattern[1:] + "/") for pattern in excluded)]
+          sdist_files = sorted(f"{stem}/{path}" for path in kept + ["PKG-INFO"])
+          print(f"pyproject.toml excludes {excluded} from the sdist")
+
+          found = sorted(path.name for path in pathlib.Path("dist").iterdir())
+          if found != sorted([wheel, sdist]):
+              fail(f"dist holds {found}, where {sorted([wheel, sdist])} are expected")
+          mismatches = []
+          with zipfile.ZipFile(pathlib.Path("dist") / wheel) as archive:
+              mismatches += compare(wheel, archive.namelist(), wheel_files)
+          with tarfile.open(pathlib.Path("dist") / sdist) as archive:
+              members = archive.getmembers()
+          mismatches += compare(sdist, [member.name for member in members], sdist_files)
+          irregular = sorted(member.name for member in members if not member.isfile())
+          if irregular:
+              mismatches.append(f"{sdist} holds {irregular}, which are not regular files")
+          if mismatches:
+              fail(*mismatches)
+          print(f"dist holds {wheel} and {sdist}")
+          print(f"{wheel} holds the {len(wheel_files)} files {', '.join(wheel_files)}")
+          print(f"{sdist} holds the {len(sdist_files)} files {', '.join(sdist_files)}")
+          PY
 
       - name: Validate distribution metadata with Twine
         run: |
@@ -180,14 +236,27 @@ jobs:
         run: |
           uv venv "$RUNNER_TEMP/smoke" --python "$PINNED_CPYTHON_LINUX"
           uv pip install --python "$RUNNER_TEMP/smoke" dist/*.whl
-          "$RUNNER_TEMP/smoke/bin/python" -c "
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/smoke/bin/python" - <<'PY'
+          import importlib.metadata as metadata
+          import pathlib
+          import sys
+          import sysconfig
+
           import zeusdb
-          print('zeusdb', zeusdb.__version__)
+          from zeusdb.logging_config import get_logger, operation_context
+
+          site_packages = pathlib.Path(sysconfig.get_paths()["purelib"]).resolve()
+          location = pathlib.Path(zeusdb.__file__).resolve()
+          if site_packages not in location.parents:
+              sys.exit(f"zeusdb loads from {location}, outside {site_packages}")
           for name in zeusdb.__all__:
               getattr(zeusdb, name)
-          from zeusdb.logging_config import get_logger, operation_context
-          print('resolved every name in __all__, get_logger and operation_context')
-          "
+          for distribution in ("zeusdb", "zeusdb-vector-database", "numpy"):
+              print(distribution, metadata.version(distribution))
+          print(f"zeusdb loads from {location}")
+          print("resolved every name in __all__, get_logger and operation_context")
+          PY
 
       - name: Upload distributions
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
