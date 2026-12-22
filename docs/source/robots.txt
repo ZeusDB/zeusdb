@@ -1,7 +1,5 @@
 User-agent: *
 Allow: /
 
-# ZeusDB Documentation Sitemaps
+# ZeusDB Documentation Sitemap
 Sitemap: https://docs.zeusdb.com/sitemap.xml
-Sitemap: https://docs.zeusdb.com/en/latest/sitemap.xml
-Sitemap: https://docs.zeusdb.com/en/stable/sitemap.xml

@@ -60,13 +60,17 @@ dev = [
   "pytest>=8.4.0",
 ]
 docs = [
-  "sphinx; python_full_version >= '3.11.5'",
-  "pydata-sphinx-theme; python_full_version >= '3.11.5'",
-  "myst-parser; python_full_version >= '3.11.5'",
-  "sphinx-autobuild; python_full_version >= '3.11.5'",
-  "sphinx-design; python_full_version >= '3.11.5'",
-  "linkify-it-py; python_full_version >= '3.11.5'",
-  "sphinx-sitemap; python_full_version >= '3.11.5'",
+  "sphinx; python_full_version >= '3.13'",
+  "pydata-sphinx-theme; python_full_version >= '3.13'",
+  "myst-parser; python_full_version >= '3.13'",
+  "sphinx-design; python_full_version >= '3.13'",
+  "linkify-it-py; python_full_version >= '3.13'",
+  "sphinx-sitemap; python_full_version >= '3.13'",
+]
+
+[dependency-groups]
+docs-live = [
+  "sphinx-autobuild; python_full_version >= '3.13'",
 ]
 
 

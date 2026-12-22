@@ -13,7 +13,7 @@ The core API has been thoughtfully designed around three intuitive, user-friendl
 3. **Conduct a similarity search** using `.search(...)`
 
 
-This streamlined approach eliminates complexity while maintaining full functionality, ensuring that whether you're a data scientist prototyping a new model or a developer building a production search system, the path from concept to implementation remains clear and efficient
+This streamlined approach eliminates complexity while maintaining full functionality, ensuring that whether you're a data scientist prototyping a new model or a developer building a production search system, the path from concept to implementation remains clear and efficient.
 
 
 ```{toctree}
@@ -23,3 +23,4 @@ This streamlined approach eliminates complexity while maintaining full functiona
 create
 add
 search
+```

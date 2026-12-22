@@ -556,8 +556,8 @@ except Exception as e:
 `langchain-zeusdb` declares the following, and these are the constraints an install resolves against.
 
 - **Python**: `>=3.10`
-- **ZeusDB**: `zeusdb>=0.0.8`
-- **LangChain Core**: `langchain-core>=0.3.74,<0.4`
+- **ZeusDB**: `zeusdb>=0.3.0,<0.4.0`
+- **LangChain Core**: `langchain-core>=1.3.3,<2.0.0`
 
 ## Installation from Source
 

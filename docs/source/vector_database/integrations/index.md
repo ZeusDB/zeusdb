@@ -7,10 +7,10 @@ A hub for using ZeusDB with popular AI frameworks and tools.
 - 🧭 Roadmap: **OpenAI**, **Hugging Face**, and more.
 
 ## Compatibility
-| Integration | Package Name | Minimum ZeusDB | Framework Version | Status |
+| Integration | Package Name | ZeusDB | Framework Version | Status |
 |---|---|---|---|---|
-| LangChain | `langchain-zeusdb` | `zeusdb>=0.0.8` | `langchain-core>=0.3.74,<0.4` | ✅ Stable |
-| LlamaIndex | `llama-index-vector-stores-zeusdb` | `zeusdb>=0.0.8` | `llama-index-core>=0.14.6` | ✅ Stable |
+| LangChain | `langchain-zeusdb` | `zeusdb>=0.3.0,<0.4.0` | `langchain-core>=1.3.3,<2.0.0` | ✅ Stable |
+| LlamaIndex | `llama-index-vector-stores-zeusdb` | `zeusdb>=0.3.0,<0.4.0` | `llama-index-core>=0.14.6,<0.15` | ✅ Stable |
 
 
 ## Contribute / Request

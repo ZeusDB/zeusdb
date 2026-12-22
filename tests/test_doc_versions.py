@@ -75,13 +75,13 @@ SIBLING_PYPROJECTS = {
 EXPECTED_INTEGRATION_METADATA = {
     "langchain-zeusdb": {
         "python": ">=3.10",
-        "zeusdb": ">=0.0.8",
-        "langchain-core": ">=0.3.74,<0.4",
+        "zeusdb": ">=0.3.0,<0.4.0",
+        "langchain-core": ">=1.3.3,<2.0.0",
     },
     "llama-index-vector-stores-zeusdb": {
-        "python": ">=3.10,<4.0",
-        "zeusdb": ">=0.0.8",
-        "llama-index-core": ">=0.14.6",
+        "python": ">=3.10",
+        "zeusdb": ">=0.3.0,<0.4.0",
+        "llama-index-core": ">=0.14.6,<0.15",
     },
 }
 
