@@ -9,7 +9,7 @@
 import os
 
 project = 'zeusdb'
-copyright = '2025, ZeusDB'
+copyright = '2025-2026, ZeusDB'
 author = 'ZeusDB'
 release = '0.3.0'
 
@@ -22,21 +22,20 @@ extensions = [
     "sphinx_sitemap",
 ]
 
-templates_path = ['_templates']
 exclude_patterns = []
 
 # -- Sitemap configuration ---------------------------------------------------
-# html_baseurl = 'https://docs.zeusdb.com/'
 
-rtd_version = os.environ.get("READTHEDOCS_VERSION", "latest")
-html_baseurl = f"https://docs.zeusdb.com/en/{rtd_version}/"
+html_baseurl = os.environ.get("READTHEDOCS_CANONICAL_URL", "https://docs.zeusdb.com/en/latest/")
 sitemap_url_scheme = "{link}"
+sitemap_excludes = ["search.html", "genindex.html"]
 
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = "pydata_sphinx_theme"
+html_title = "ZeusDB documentation"
 html_static_path = ['_static']
 html_favicon = "_static/favicon.ico"
 html_extra_path = ['robots.txt']

@@ -542,9 +542,9 @@ except Exception as e:
 
 `llama-index-vector-stores-zeusdb` declares the following, and these are the constraints an install resolves against.
 
-- **Python**: `>=3.10,<4.0`
-- **ZeusDB**: `zeusdb>=0.0.8`
-- **LlamaIndex Core**: `llama-index-core>=0.14.6`
+- **Python**: `>=3.10`
+- **ZeusDB**: `zeusdb>=0.3.0,<0.4.0`
+- **LlamaIndex Core**: `llama-index-core>=0.14.6,<0.15`
 
 ## Installation from Source
 

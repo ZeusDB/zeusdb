@@ -4,7 +4,9 @@
 # it for every action under .github/workflows, grouped into one pull request.
 #
 # pip raises the hash-pinned tools under .github/requirements, grouped into
-# one pull request.
+# one pull request, and the hash-pinned documentation dependencies in
+# docs/requirements.txt, grouped into another, leaving out numpy and
+# zeusdb-vector-database.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -29,6 +31,22 @@ updates:
       timezone: Australia/Sydney
     groups:
       requirements:
+        patterns:
+          - "*"
+    open-pull-requests-limit: 5
+
+  - package-ecosystem: pip
+    directory: /docs
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Australia/Sydney
+    ignore:
+      - dependency-name: numpy
+      - dependency-name: zeusdb-vector-database
+    groups:
+      docs:
         patterns:
           - "*"
     open-pull-requests-limit: 5

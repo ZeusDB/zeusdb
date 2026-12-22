@@ -15,7 +15,8 @@ Explore the modules, get started quickly, and build with confidence.
 :shadow: md
 :text-align: center
 :padding: 3
-:link: installation.html
+:link: installation
+:link-type: doc
 
 
 <img src="_static/zeusdb-core-logo.svg" alt="Installation" width="52" height="52" style="margin-bottom: 1rem;">
@@ -28,9 +29,10 @@ Set up and install the ZeusDB package.
 :shadow: md
 :text-align: center
 :padding: 3
-:link: vector_database/index.html
+:link: vector_database/index
+:link-type: doc
 
-<img src="_static/zeusdb-vector-database-logo.svg" alt="Installation" width="52" height="52" style="margin-bottom: 1rem;">
+<img src="_static/zeusdb-vector-database-logo.svg" alt="ZeusDB Vector Database" width="52" height="52" style="margin-bottom: 1rem;">
 
 **[ZeusDB Vector Database](vector_database/index.md)**  
 Explore the high-performance vector database module.
@@ -41,4 +43,6 @@ Explore the high-performance vector database module.
 :maxdepth: 3
 :caption: Module Navigation
 :hidden:
+installation
 vector_database/index.md
+```
