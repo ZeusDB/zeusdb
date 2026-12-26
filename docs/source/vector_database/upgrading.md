@@ -45,10 +45,10 @@ This release supports Python 3.15, and adds these features.
 
 | Feature | How to use it |
 |---|---|
-| Scalar quantization, under all four metrics | `quantization_config={"type": "int8"}` |
-| Sparse vectors, text search, and hybrid search | `query()` and `explain()` |
-| A journal of the changes after a save | `journal_to()`, `checkpoint()`, `backup()`, and `load(repair=True)` |
-| The state of an index | `identity` and `recovery` |
+| [Scalar quantization](scalar_quantization.md), under all four metrics | `quantization_config={"type": "int8"}` |
+| [Sparse vectors, text search, and hybrid search](sparse_and_hybrid_search.md) | `query()` and `explain()` |
+| [A journal of the changes after a save](journaling.md) | `journal_to()`, `checkpoint()`, `backup()`, and `load(repair=True)` |
+| The state of an index | [`identity`](saved_index_reference.md#identity) and [`recovery`](journaling.md#the-recovery-property) |
 
 ### Directories saved by earlier releases
 
@@ -59,6 +59,7 @@ Except where the table says otherwise, `zeusdb` 0.3.0 opens a directory that an 
 | An earlier release must still open the directory | The next save replaces it with format 5.0.0. | Copy the directory before you save. |
 | `zeusdb-vector-database` 0.6.0 or earlier saved it | The first load rebuilds the graph from the stored records. | Save the index after that load, so that later loads read the graph. |
 | `zeusdb-vector-database` 0.7.0 saved it, with product quantization under `cosine` | The index keeps its saved neighbor lists, which follow squared distance. | Load it once with `ZEUSDB_LOAD_REBUILD_GRAPH=1` set, and save it. |
+| `zeusdb-vector-database` 0.11.0, 0.12.0, or 0.13.0 journaled it | The first load replays the journal, and saves the directory at format 5.0.0. A `<path>.zdbjournal` folder takes the place of the `<path>.zdbwal` file. | Copy the directory and its `.zdbwal` file before that load, if an earlier release must still open them. |
 | It holds a setting that `create()` refuses, such as `l1` with product quantization, a `dim` above 65,536, or an `ef_construction` above 4,096 | `load()` raises `ValueError`. | Open it with `zeusdb-vector-database` 0.7.0, in a separate environment. Read every ID with `list(index.get_vector_count())`, and the records with `get_records(ids)`. Add them to a new index with settings and vectors that this release takes. A trained `quantized_only` index returns approximate vectors. |
 | It holds a vector with NaN or infinity | `load()` raises `RuntimeError`. | Build the index again from your source data, with finite vectors. |
 | It holds a vector whose Euclidean norm passes 2^62, under `l2`, `dot`, or `l1` | The index opens read only, with a `RuntimeWarning`. | Build the index again from scaled vectors. |

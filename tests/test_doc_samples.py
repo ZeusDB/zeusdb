@@ -50,10 +50,14 @@ PAGES = [
     "vector_database/usage/create.md",
     "vector_database/usage/add.md",
     "vector_database/usage/search.md",
+    "vector_database/sparse_and_hybrid_search.md",
     "vector_database/product_quantization.md",
+    "vector_database/scalar_quantization.md",
     "vector_database/metadata_filtering.md",
     "vector_database/utilities.md",
     "vector_database/persistence.md",
+    "vector_database/journaling.md",
+    "vector_database/saved_index_reference.md",
 ]
 
 SKIP_MARKER = "<!-- zeusdb:skip -->"
