@@ -1,26 +1,24 @@
 # LangChain
 
-A high-performance LangChain integration for ZeusDB, bringing enterprise-grade vector search capabilities to your LangChain applications.
+`langchain-zeusdb` connects LangChain to ZeusDB. Use it to store a LangChain application's documents in a ZeusDB index, and to search them.
 
 ## Features
 
-🚀 **High Performance**
-- Rust-powered vector database backend
-- Advanced HNSW indexing for fast approximate nearest neighbor search
-- Product Quantization for memory compression, with reranking to hold accuracy
-- Concurrent search with automatic parallelization
+`ZeusDBVectorStore` is a LangChain `VectorStore` that keeps its documents in a ZeusDB index.
 
-🎯 **LangChain Native**
-- Full VectorStore API compliance
-- Async/await support for all operations
-- Seamless integration with LangChain retrievers
-- Maximal Marginal Relevance (MMR) search
-
-🏢 **Enterprise Ready**
-- Structured logging with performance monitoring
-- Index persistence with complete state preservation
-- Advanced metadata filtering
-- Graceful error handling and fallback mechanisms
+| Feature | What it gives you |
+|---|---|
+| Index | An HNSW index for approximate nearest neighbor search, written in Rust |
+| Search | Similarity search with distances, or with relevance scores from 0 to 1 |
+| Diversity | Maximal Marginal Relevance (MMR) search |
+| Retrievers | A LangChain retriever for your chains |
+| Filters | Metadata filters with comparison, list, and logical operators |
+| Short results | A broader search when a similarity search without a filter finds fewer documents than you ask for |
+| Async | An async version of each method that adds, searches, gets, or deletes documents |
+| Quantization | Compressed vectors that use less memory |
+| Persistence | Saves to a directory that another process can load |
+| Logging | Structured log records with the duration of each add and search |
+| Errors | Exceptions that state their cause |
 
 ## Quick Start
 
@@ -32,9 +30,8 @@ pip install -qU langchain-zeusdb
 
 ### Getting Started
 
-This example uses *OpenAIEmbeddings*, which requires an OpenAI API key - [Get your OpenAI API key here](https://platform.openai.com/api-keys)
+The samples embed text with OpenAI's models, so they need the `langchain-openai` package and an [OpenAI API key](https://platform.openai.com/api-keys). The store takes any other LangChain embedding model in the same way.
 
-If you prefer, you can also use this package with any other embedding provider (Hugging Face, Cohere, custom functions, etc.).
 ```bash
 pip install langchain-openai
 ```
@@ -47,6 +44,8 @@ os.environ['OPENAI_API_KEY'] = getpass.getpass('OpenAI API Key:')
 ```
 
 ### Basic Usage
+
+Create a vector store on a ZeusDB index, add two documents, and search them.
 
 ```python
 from langchain_zeusdb import ZeusDBVectorStore
@@ -74,60 +73,59 @@ vector_store = ZeusDBVectorStore(
 from langchain_core.documents import Document
 
 docs = [
-    Document(page_content="ZeusDB is fast", metadata={"source": "docs"}),
-    Document(page_content="LangChain is powerful", metadata={"source": "docs"}),
+    Document(id="doc-1", page_content="ZeusDB stores vectors", metadata={"source": "docs"}),
+    Document(id="doc-2", page_content="LangChain builds chains", metadata={"source": "docs"}),
 ]
 
 vector_store.add_documents(docs)
 
 # Search
-results = vector_store.similarity_search("fast database", k=2)
+results = vector_store.similarity_search("vector database", k=2)
 print(f"Found the following {len(results)} results:")
 print(results)
 ```
 
-**Expected results:**
-```
+*Output*
+```text
 Found the following 2 results:
-[Document(id='ea2b4f13-b0b7-4cef-bb91-0fc4f4c41295', metadata={'source': 'docs'}, page_content='ZeusDB is fast'), Document(id='33dc1e87-a18a-4827-a0df-6ee47eabc7b2', metadata={'source': 'docs'}, page_content='LangChain is powerful')]
+[Document(id='doc-1', metadata={'source': 'docs'}, page_content='ZeusDB stores vectors'), Document(id='doc-2', metadata={'source': 'docs'}, page_content='LangChain builds chains')]
 ```
-
-<br />
 
 ### Factory Methods
 
-For convenience, you can create and populate a vector store in a single step:
+`from_texts` and `from_documents` create an index and fill it in one step.
 
-**Example 1: - Create from texts (creates index and adds texts in one step)**
+**Create from texts**
+
 ```python
 vector_store_texts = ZeusDBVectorStore.from_texts(
     texts=["Hello world", "Goodbye world"],
     embedding=embeddings,
-    metadatas=[{"source": "text1"}, {"source": "text2"}]
+    metadatas=[{"source": "text1"}, {"source": "text2"}],
+    ids=["text-1", "text-2"]
 )
 
-print("texts store count:", vector_store_texts.get_vector_count())         # -> 2
-print("texts store peek:", vector_store_texts.zeusdb_index.list(2))        # [('id1', {...}), ('id2', {...})]
+print("texts store count:", vector_store_texts.get_vector_count())
+print("texts store peek:", vector_store_texts.zeusdb_index.list(2))
 
 # Search the texts-based store
 results = vector_store_texts.similarity_search("Hello", k=1)
-print(f"Found in texts store: {results[0].page_content}")                  # -> "Hello world"
+print(f"Found in texts store: {results[0].page_content}")
 ```
 
-**Expected results:**
-```
+*Output*
+```text
 texts store count: 2
-texts store peek: [('e9c39b44-b610-4e00-91f3-bf652e9989ac', {'source': 'text1', 'text': 'Hello world'}), ('d33f210c-ed53-4006-a64a-a9eee397fec9', {'source': 'text2', 'text': 'Goodbye world'})]
+texts store peek: [('text-1', {'source': 'text1', 'text': 'Hello world'}), ('text-2', {'source': 'text2', 'text': 'Goodbye world'})]
 Found in texts store: Hello world
 ```
 
-<br />
+**Create from documents**
 
-**Example 2: - Create from documents (creates index and adds documents in one step)**
 ```python
 new_docs = [
-    Document(page_content="Python is great", metadata={"source": "python"}),
-    Document(page_content="JavaScript is flexible", metadata={"source": "js"}),
+    Document(id="python-1", page_content="Python uses indentation", metadata={"source": "python"}),
+    Document(id="js-1", page_content="JavaScript runs in browsers", metadata={"source": "js"}),
 ]
 
 vector_store_docs = ZeusDBVectorStore.from_documents(
@@ -135,37 +133,34 @@ vector_store_docs = ZeusDBVectorStore.from_documents(
     embedding=embeddings
 )
 
-print("docs store count:", vector_store_docs.get_vector_count())           # -> 2
-print("docs store peek:", vector_store_docs.zeusdb_index.list(2))          # [('id3', {...}), ('id4', {...})]
+print("docs store count:", vector_store_docs.get_vector_count())
+print("docs store peek:", vector_store_docs.zeusdb_index.list(2))
 
 # Search the documents-based store
 results = vector_store_docs.similarity_search("Python", k=1)
-print(f"Found in docs store: {results[0].page_content}")                   # -> "Python is great"
+print(f"Found in docs store: {results[0].page_content}")
 ```
 
-**Expected results:**
-```
+*Output*
+```text
 docs store count: 2
-docs store peek: [('aab2d1c1-7e02-4817-8dd8-6fb03570bb6f', {'text': 'Python is great', 'source': 'python'}), ('9a8a82cb-0e70-456c-9db2-556e464de14e', {'text': 'JavaScript is flexible', 'source': 'js'})]
-Found in docs store: Python is great
+docs store peek: [('python-1', {'source': 'python', 'text': 'Python uses indentation'}), ('js-1', {'source': 'js', 'text': 'JavaScript runs in browsers'})]
+Found in docs store: Python uses indentation
 ```
-
-<br />
 
 ## Advanced Features
 
-ZeusDB's enterprise-grade capabilities are fully integrated into the LangChain ecosystem, providing quantization, persistence, advanced search features and many other enterprise capabilities.
+The samples below run in order after [Basic Usage](#basic-usage).
 
 ### Memory-Efficient Setup with Quantization
 
-For large datasets, use Product Quantization to reduce memory usage:
+Product quantization compresses the stored vectors, so that a large index uses less memory.
 
 ```python
 # Create quantized index for memory efficiency
 quantization_config = {
     'type': 'pq',
-    'training_size': 10000,
-    'storage_mode': 'quantized_with_raw'  # Keep raw vectors so search can rerank
+    'training_size': 10000
 }
 
 vdb = VectorDatabase()
@@ -177,35 +172,29 @@ index = vdb.create(
     quantization_config=quantization_config
 )
 
-vector_store = ZeusDBVectorStore(
+quantized_store = ZeusDBVectorStore(
     zeusdb_index=index,
     embedding=embeddings
 )
+
+print(quantized_store.info())
 ```
 
-`quantized_with_raw` lets search rerank against the raw vectors, which holds recall at the level of an unquantized index. The default `quantized_only` mode saves more memory and returns far fewer of the correct results. Please refer to our [documentation](https://docs.zeusdb.com/en/latest/vector_database/product_quantization.html) for configuration guidelines and the measured trade-offs.
+*Output*
+```text
+HNSWIndex(dim=1536, space=cosine, m=32, ef_construction=200, expected_size=50000, vectors=0, quantization=pq(subvectors=48, bits=8, untrained, inactive, compression=128.0x))
+```
 
-<br />
+After training, a search ranks by the compressed vectors, so its results can leave out many of the nearest documents. [Product Quantization](../product_quantization.md) covers training, the settings, and the trade-offs.
 
 ### Persistence
 
-ZeusDB persistence lets you save a fully populated index to disk and load it later with complete state restoration. This includes vectors, metadata, HNSW graph, and (if enabled) Product Quantization models.
+`save_index` writes the index to a directory, and `load_index` opens it with the embedding you pass.
 
-What gets saved:
- - Vectors & IDs
- -  Metadata
- - HNSW graph structure
- - Quantization config, centroids, and training state (if PQ is enabled)
-
-
-**How to Save your vector store**
 ```python
 # Save index
 vector_store.save_index("my_index.zdb")
-```
 
-**How to Load your vector store**
-```python
 # Load index
 loaded_store = ZeusDBVectorStore.load_index(
     path="my_index.zdb",
@@ -218,15 +207,19 @@ print("index info:", loaded_store.info())
 print("store peek:", loaded_store.zeusdb_index.list(2))
 ```
 
-**Notes**
- - The path is a directory, not a single file. Ensure the target is writable.
- - Saved indexes are cross-platform and include format/version info for compatibility checks.
- - If you used PQ, both the compression model and state are preserved, so there is no need to retrain after loading.
- - You can continue to use all vector store APIs (similarity_search, retrievers, etc.) on the loaded_store.
+*Output*
+```text
+vector count: 2
+index info: HNSWIndex(dim=1536, space=cosine, m=16, ef_construction=200, expected_size=10000, vectors=2, quantization=none)
+store peek: [('doc-1', {'source': 'docs', 'text': 'ZeusDB stores vectors'}), ('doc-2', {'source': 'docs', 'text': 'LangChain builds chains'})]
+```
 
-For further details (including file structure, and further comprehensive examples), see the [documentation](https://docs.zeusdb.com/en/latest/vector_database/persistence.html).
+| Method | Returns | Raises |
+|---|---|---|
+| `save_index` | `True` | ZeusDB's error, such as `RuntimeError` for a path that holds a file |
+| `load_index` | The loaded store | `RuntimeError`, with ZeusDB's error as its cause |
 
-<br />
+[Persistence](../persistence.md) describes the directory and what a save holds. [Upgrading](../upgrading.md#directories-saved-by-earlier-releases) covers a directory that an earlier release saved.
 
 ### Advanced Search Options
 
@@ -234,70 +227,97 @@ Use these to control scoring, diversity, metadata filtering, and retriever integ
 
 #### Similarity search with scores
 
-Returns `(Document, raw_distance)` pairs from ZeusDB, where **lower distance = more similar**.  
-If you prefer normalized relevance in `[0, 1]`, use `similarity_search_with_relevance_scores`.
+`similarity_search_with_score` returns `(Document, distance)` pairs, the closest first. A lower distance is a closer match. `similarity_search_with_relevance_scores` returns a relevance score in place of the distance, from 0 to 1, where 1 is the most similar.
 
 ```python
-# Similarity search with scores
+# Similarity search with distances
 results_with_scores = vector_store.similarity_search_with_score(
-    query="machine learning",
-    k=5
+    query="vector database",
+    k=2
 )
 
-print(results_with_scores)
+print("By distance:")
+for doc, distance in results_with_scores:
+    print(f"- {doc.page_content}")
+
+# Similarity search with relevance scores
+results_with_relevance = vector_store.similarity_search_with_relevance_scores(
+    query="vector database",
+    k=2
+)
+
+print("By relevance score:")
+for doc, score in results_with_relevance:
+    print(f"- {doc.page_content}")
 ```
 
-**Expected results:**
+*Output*
+```text
+By distance:
+- ZeusDB stores vectors
+- LangChain builds chains
+By relevance score:
+- ZeusDB stores vectors
+- LangChain builds chains
 ```
-[
-  (Document(id='ac0eaf5b-9f02-4ce2-8957-c369a7262c61', metadata={'source': 'docs'}, page_content='LangChain is powerful'), 0.8218843340873718),
-  (Document(id='faae3adf-7cf3-463c-b282-3790b096fa23', metadata={'source': 'docs'}, page_content='ZeusDB is fast'), 0.9140053391456604)
-]
-```
+
+The distances and the scores depend on the embedding model. Pass `score_threshold` to `similarity_search_with_relevance_scores` to keep only the results at or above a score.
 
 #### MMR search for diversity
 
-MMR (Maximal Marginal Relevance) balances two forces: relevance to the query and diversity among selected results, reducing near-duplicate answers. Control the trade-off with lambda_mult (1.0 = all relevance, 0.0 = all diversity).
+Maximal Marginal Relevance (MMR) selects documents that are close to the query and different from each other. `lambda_mult` sets the balance, from 0.0 for diversity alone to 1.0 for relevance alone.
 
 ```python
 # MMR search for diversity
 mmr_results = vector_store.max_marginal_relevance_search(
-    query="AI applications",
-    k=5,
+    query="vector database",
+    k=2,
     fetch_k=20,
     lambda_mult=0.7  # Balance relevance vs diversity
 )
 
-print(mmr_results)
+print(f"Found {len(mmr_results)} documents")
+```
+
+*Output*
+```text
+Found 2 documents
 ```
 
 #### Search with metadata filtering
 
-Filter results using document metadata you stored when adding docs
+Pass `filter` to search only the documents whose metadata matches.
 
 ```python
 # Search with metadata filtering
 results = vector_store.similarity_search(
-    query="database performance",
+    query="vector database",
     k=3,
-    filter={"source": "documentation"}
+    filter={"source": "docs"}
 )
+
+print(f"Found {len(results)} documents")
 ```
 
-For supported metadata query types and operators, please refer to the [documentation](https://docs.zeusdb.com/en/latest/vector_database/metadata_filtering.html).
+*Output*
+```text
+Found 2 documents
+```
+
+[Metadata Filtering](../metadata_filtering.md) lists the operators, and the values they take.
 
 #### As a Retriever
 
-Turning the vector store into a retriever gives you a standard LangChain interface that chains (e.g., RetrievalQA) can call to fetch context. Under the hood it uses your chosen search type (similarity or mmr) and search_kwargs.
+`as_retriever` gives your chains a standard LangChain retriever over the store. This chain passes the documents the retriever finds to a chat model, which answers the question from them.
 
 ```python
 # Convert to retriever for use in chains
 retriever = vector_store.as_retriever(
     search_type="mmr",
-    search_kwargs={"k": 3, "lambda_mult": 0.8}
+    search_kwargs={"k": 2, "lambda_mult": 0.8}
 )
 
-# Use with LangChain Expression Language (LCEL) - requires only langchain-core
+# Build a chain with the LangChain Expression Language (LCEL)
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.runnables import RunnablePassthrough
@@ -315,7 +335,6 @@ Question: {question}
 prompt = ChatPromptTemplate.from_template(template)
 llm = ChatOpenAI()
 
-# Create a chain using LCEL
 chain = (
     {"context": retriever | format_docs, "question": RunnablePassthrough()}
     | prompt
@@ -324,48 +343,22 @@ chain = (
 )
 
 # Use the chain
-answer = chain.invoke("What is ZeusDB?")
+answer = chain.invoke("What does ZeusDB store?")
 print(answer)
 ```
 
-**Expected results:**
-```
-ZeusDB is a fast database management system.
-```
+The model writes the answer, so its words vary from one run to the next.
 
-<br />
+| `search_type` | What the retriever returns |
+|---|---|
+| `"similarity"`, the default | The documents closest to the query |
+| `"mmr"` | Documents close to the query and different from each other |
+| `"similarity_score_threshold"` | Documents at or above the `score_threshold` in `search_kwargs` |
 
 ## Async Support
 
-ZeusDB supports asynchronous operations for non-blocking, concurrent vector operations.
+Each method that adds, searches, gets, or deletes documents has an async version with the prefix `a`, such as `asimilarity_search`. Use the async versions in a web server, an agent, or a notebook, where other tasks run while a call is in progress. In a script, run them with `asyncio.run`.
 
-**When to use async:** web servers (FastAPI/Starlette), agents/pipelines doing parallel searches, or notebooks where you want non-blocking/concurrent retrieval. If you're writing simple scripts, the sync methods are fine.
-
-Those are **asynchronous operations** - the async/await versions of the regular synchronous methods. Here's what each one does:
-
-1. `await vector_store.aadd_documents(documents)` - Asynchronously adds documents to the vector store (async version of `add_documents()`)
-2. `await vector_store.asimilarity_search("query", k=5)` - Asynchronously performs similarity search (async version of `similarity_search()`)
-3. `await vector_store.adelete(ids=["doc1", "doc2"])` - Asynchronously deletes documents by their IDs (async version of `delete()`)
-
-The async versions are useful when:
-- You're building async applications (using `asyncio`, FastAPI, etc.)
-- You want non-blocking operations that can run concurrently
-- You're handling multiple requests simultaneously
-- You want better performance in I/O-bound applications
-
-For example, instead of blocking while adding documents:
-
-```python
-# Synchronous (blocking)
-vector_store.add_documents(docs)  # Blocks until complete
-
-# Asynchronous (non-blocking) 
-await vector_store.aadd_documents(docs)  # Can do other work while this runs
-```
-
-All operations support async/await:
-
-**Script version (`python my_script.py`):**
 ```python
 import asyncio
 from langchain_zeusdb import ZeusDBVectorStore
@@ -377,35 +370,44 @@ from zeusdb import VectorDatabase
 embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
 vdb = VectorDatabase()
 index = vdb.create(index_type="hnsw", dim=1536, space="cosine")
-vector_store = ZeusDBVectorStore(zeusdb_index=index, embedding=embeddings)
+async_store = ZeusDBVectorStore(zeusdb_index=index, embedding=embeddings)
 
 docs = [
-    Document(page_content="ZeusDB is fast", metadata={"source": "docs"}),
-    Document(page_content="LangChain is powerful", metadata={"source": "docs"}),
+    Document(id="doc-1", page_content="ZeusDB stores vectors", metadata={"source": "docs"}),
+    Document(id="doc-2", page_content="LangChain builds chains", metadata={"source": "docs"}),
 ]
 
 async def main():
     # Add documents asynchronously
-    ids = await vector_store.aadd_documents(docs)
+    ids = await async_store.aadd_documents(docs)
     print("Added IDs:", ids)
-    
+
     # Run multiple searches concurrently
-    results_fast, results_powerful = await asyncio.gather(
-        vector_store.asimilarity_search("fast", k=2),
-        vector_store.asimilarity_search("powerful", k=2),
+    results_vectors, results_chains = await asyncio.gather(
+        async_store.asimilarity_search("vectors", k=2),
+        async_store.asimilarity_search("chains", k=2),
     )
-    print("Fast results:", [d.page_content for d in results_fast])
-    print("Powerful results:", [d.page_content for d in results_powerful])
-    
+    print("Results for vectors:", [d.page_content for d in results_vectors])
+    print("Results for chains:", [d.page_content for d in results_chains])
+
     # Delete documents asynchronously
-    deleted = await vector_store.adelete(ids=ids[:1])
-    print("Deleted first doc:", deleted)
+    await async_store.adelete(ids=ids[:1])
+    print("Documents remaining:", async_store.get_vector_count())
 
 if __name__ == "__main__":
     asyncio.run(main())
 ```
 
-**Colab/Notebook/Jupyter version (top-level `await`):**
+*Output*
+```text
+Added IDs: ['doc-1', 'doc-2']
+Results for vectors: ['ZeusDB stores vectors', 'LangChain builds chains']
+Results for chains: ['LangChain builds chains', 'ZeusDB stores vectors']
+Documents remaining: 1
+```
+
+In a notebook, `await` them at the top level.
+
 ```python
 from langchain_zeusdb import ZeusDBVectorStore
 from langchain_openai import OpenAIEmbeddings
@@ -417,56 +419,49 @@ import asyncio
 embeddings = OpenAIEmbeddings(model="text-embedding-3-small")
 vdb = VectorDatabase()
 index = vdb.create(index_type="hnsw", dim=1536, space="cosine")
-vector_store = ZeusDBVectorStore(zeusdb_index=index, embedding=embeddings)
+async_store = ZeusDBVectorStore(zeusdb_index=index, embedding=embeddings)
 
 docs = [
-    Document(page_content="ZeusDB is fast", metadata={"source": "docs"}),
-    Document(page_content="LangChain is powerful", metadata={"source": "docs"}),
+    Document(id="doc-1", page_content="ZeusDB stores vectors", metadata={"source": "docs"}),
+    Document(id="doc-2", page_content="LangChain builds chains", metadata={"source": "docs"}),
 ]
 
 # Add documents asynchronously
-ids = await vector_store.aadd_documents(docs)
+ids = await async_store.aadd_documents(docs)
 print("Added IDs:", ids)
 
 # Run multiple searches concurrently
-results_fast, results_powerful = await asyncio.gather(
-    vector_store.asimilarity_search("fast", k=2),
-    vector_store.asimilarity_search("powerful", k=2),
+results_vectors, results_chains = await asyncio.gather(
+    async_store.asimilarity_search("vectors", k=2),
+    async_store.asimilarity_search("chains", k=2),
 )
-print("Fast results:", [d.page_content for d in results_fast])
-print("Powerful results:", [d.page_content for d in results_powerful])
+print("Results for vectors:", [d.page_content for d in results_vectors])
+print("Results for chains:", [d.page_content for d in results_chains])
 
 # Delete documents asynchronously
-deleted = await vector_store.adelete(ids=ids[:1])
-print("Deleted first doc:", deleted)
+await async_store.adelete(ids=ids[:1])
+print("Documents remaining:", async_store.get_vector_count())
 ```
 
-**Expected results:**
+*Output*
+```text
+Added IDs: ['doc-1', 'doc-2']
+Results for vectors: ['ZeusDB stores vectors', 'LangChain builds chains']
+Results for chains: ['LangChain builds chains', 'ZeusDB stores vectors']
+Documents remaining: 1
 ```
-Added IDs: ['9c440918-715f-49ba-9b97-0d991d29e997', 'ad59c645-d3ba-4a4a-a016-49ed39514123']
-Fast results: ['ZeusDB is fast', 'LangChain is powerful']
-Powerful results: ['LangChain is powerful', 'ZeusDB is fast']
-Deleted first doc: True
-```
-
-<br />
 
 ## Monitoring and Observability
 
 ### Performance Monitoring
+
+Read the index's statistics, and check its quantization status.
 
 ```python
 # Get index statistics
 stats = vector_store.get_zeusdb_stats()
 print(f"Index size: {stats.get('total_vectors', '0')} vectors")
 print(f"Dimension: {stats.get('dimension')} | Space: {stats.get('space')} | Index type: {stats.get('index_type')}")
-
-# Benchmark search performance
-performance = vector_store.benchmark_search_performance(
-    query_count=100,
-    max_threads=4
-)
-print(f"Search QPS: {performance.get('parallel_qps', 0):.0f}")
 
 # Check quantization status
 if vector_store.is_quantized():
@@ -476,49 +471,55 @@ else:
     print("Index is not quantized")
 ```
 
-**Expected results:**
-```
+*Output*
+```text
 Index size: 2 vectors
 Dimension: 1536 | Space: cosine | Index type: HNSW
-Search QPS: 53807
 Index is not quantized
 ```
 
-### Enterprise Logging
-
-ZeusDB includes enterprise-grade structured logging that works automatically with smart environment detection:
+`benchmark_search_performance` measures the searches per second, a rate that varies by machine. [Useful Utilities](../utilities.md) describes the benchmark.
 
 ```python
-import logging
-
-# ZeusDB automatically detects your environment and applies appropriate logging:
-# - Development: Human-readable logs, WARNING level
-# - Production: JSON structured logs, ERROR level  
-# - Testing: Minimal output, CRITICAL level
-# - Jupyter: Clean readable logs, INFO level
-
-# Operations are automatically logged with performance metrics
-vector_store.add_documents(docs)
-# Logs: {"operation":"add_vectors_complete","total_inserted":2,"total_errors":0,"duration_ms":45}
-
-# Control logging with environment variables if needed
-# ZEUSDB_LOG_LEVEL=debug ZEUSDB_LOG_FORMAT=json python your_app.py
+# Benchmark search performance
+performance = vector_store.benchmark_search_performance(
+    query_count=100,
+    max_threads=4
+)
+print(f"Searches per second: {performance['parallel_qps']:.0f}")
 ```
 
-To learn more about the full features of ZeusDB's enterprise logging capabilities please read the following [documentation](https://docs.zeusdb.com/en/latest/vector_database/logging.html).
+### Logging
 
-<br />
+ZeusDB and the integration write structured log records. Set the level and the format with environment variables.
+
+```bash
+ZEUSDB_LOG_LEVEL=info ZEUSDB_LOG_FORMAT=json python your_app.py
+```
+
+At the `info` level, `add_documents` writes a record with the message `Add documents completed` and these fields.
+
+| Field | Value |
+|---|---|
+| `operation` | `add_documents` |
+| `total_inserted` | The number of documents stored |
+| `embed_ms` | The time to embed the documents, in milliseconds |
+| `add_ms` | The time to add them to the index, in milliseconds |
+
+[Logging](../logging.md) covers the levels, the formats, and the defaults of each environment.
 
 ## Configuration Options
 
 ### Index Parameters
+
+Pass these parameters to `create()` when you make the index for a store.
 
 ```python
 vdb = VectorDatabase()
 index = vdb.create(
     index_type="hnsw",           # Index algorithm
     dim=1536,                    # Vector dimension
-    space="cosine",              # Distance metric: cosine, l2, l1
+    space="cosine",              # Distance metric: cosine, dot, l2, l1
     m=16,                        # HNSW connectivity
     ef_construction=200,         # Build-time search width
     expected_size=100000,        # Expected number of vectors
@@ -526,30 +527,55 @@ index = vdb.create(
 )
 ```
 
+[Create an Index](../usage/create.md) gives the range and the default of each parameter.
+
 ### Search Parameters
+
+Pass these parameters to `similarity_search`.
 
 ```python
 results = vector_store.similarity_search(
-    query="search query",
-    k=5,                         # Number of results
+    query="vector database",
+    k=2,                         # Number of results
     ef_search=None,              # Runtime search width (auto if None)
-    filter={"key": "value"}      # Metadata filter
+    filter={"source": "docs"}    # Metadata filter
 )
+
+print(f"Found {len(results)} documents")
+```
+
+*Output*
+```text
+Found 2 documents
 ```
 
 ## Error Handling
 
-The integration includes comprehensive error handling:
+Errors from ZeusDB reach your code as exceptions. Adding documents raises `ValueError`, before it stores any of them, where a metadata value has a type that ZeusDB does not store.
 
 ```python
+from datetime import date
+
 try:
-    results = vector_store.similarity_search("query")
-    print(results)
-except Exception as e:
-    # Graceful degradation with logging
-    print(f"Search failed: {e}")
-    # Fallback logic here
+    vector_store.add_texts(
+        ["Release notes"],
+        metadatas=[{"released": date(2025, 8, 22)}],
+        ids=["notes"],
+    )
+except ValueError as e:
+    print(e)
 ```
+
+*Output*
+```text
+The metadata of document 0, id 'notes', holds a value of type date at key 'released'. A metadata value is None, a bool, an int, a float, a str, a list or a dict. This call stored no documents.
+```
+
+| Cause | Exception |
+|---|---|
+| Two documents in one call have the same ID | `ValueError` |
+| The metadata of a document has the key `text` | `ValueError` |
+| The filter of a search holds a `datetime` | `TypeError` |
 
 ## Requirements
 
@@ -567,41 +593,19 @@ cd langchain-zeusdb/libs/zeusdb
 pip install -e .
 ```
 
-## Performance Benchmarks
-
-In internal benchmarks, ZeusDB has demonstrated exceptional performance for large-scale vector search workloads.
-
-| Operation | Performance | Notes |
-|-----------|-------------|-------|
-| Index Creation | 1M+ vectors/min | Depends on vector dimension |
-| Search Latency | <1ms | Small unquantized indexes; grows with corpus size |
-| Memory Usage | Up to 79% reduction | Measured with `quantized_only` Product Quantization at 50,000 records of real embeddings of dim 1536; varies with dimension and storage mode |
-| Concurrent QPS | 10,000+ | Multi-threaded search |
-
-⚠️ Note: These figures represent internal benchmark results under specific test conditions. Actual performance may vary depending on hardware, vector dimensions, dataset size, and workload characteristics.
-
-## Use Cases
-
-- **RAG Applications**: High-performance retrieval for question answering
-- **Semantic Search**: Fast similarity search across large document collections
-- **Recommendation Systems**: Vector-based content and collaborative filtering
-- **Embeddings Analytics**: Analysis of high-dimensional embedding spaces
-- **Real-time Applications**: Low-latency vector search for production systems
-
 ## Compatibility
 
 ### Distance Metrics
-- **Cosine**: Default; vectors are normalized when stored, scores are distances
-- **Euclidean (L2)**: Geometric distance
-- **Manhattan (L1)**: City-block distance
+
+The metric is the `space` you pass to `create()`. It sets the distance of each match and the relevance score that follows from it.
+
+| Metric | `space` | Relevance score |
+|---|---|---|
+| Cosine | `cosine`, the default | The cosine similarity, held to the range 0 to 1 |
+| Dot product | `dot` | The inner product, held to the range 0 to 1 |
+| Euclidean (L2) | `l2` | 1 / (1 + distance) |
+| Manhattan (L1) | `l1` | 1 / (1 + distance) |
 
 ### Embedding Models
-Compatible with any embedding provider:
-- OpenAI (`text-embedding-3-small`, `text-embedding-3-large`)
-- Hugging Face Transformers
-- Cohere Embeddings
-- Custom embedding functions
 
----
-
-*Making vector search fast, scalable, and developer-friendly.*
+The store takes any object of LangChain's `Embeddings` class. Set `dim` to the width of the vectors it returns.

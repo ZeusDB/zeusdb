@@ -271,7 +271,7 @@ The filter matches 125 of the 500 records, so a page of twenty is full. The filt
 
 - **Cross-Platform**: Saved indexes are portable between different operating systems and Python environments.
 
-- **Version Compatibility**: The manifest records a format version. This build writes 1.1.0 and reads any 1.x. A different major version is refused.
+- **Version Compatibility**: The manifest records a format version. This release writes format 5.0.0 and reads directories from 1.x to 5.x. For earlier releases, see [Upgrading](upgrading.md#directories-saved-by-earlier-releases).
 
 - **Atomic**: A save writes `<name>.zdbtmp` beside the target and renames it into place, so a reader sees the previous index or the new one and never a mixture. An interrupted save leaves the previous directory intact and loadable, and the staging directory is removed. Replacing an existing directory takes two renames rather than one, because neither Windows nor POSIX can rename a directory over a non-empty one: the target moves to `<name>.zdbold`, the new directory moves in, then `<name>.zdbold` is removed. Between the two renames the target does not exist. A process killed in that window leaves the whole previous index at `<name>.zdbold`, and the next save moves it back.
 
