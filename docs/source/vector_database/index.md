@@ -103,8 +103,12 @@ print(round(index.search([1.0, 0.0, 0.0, 0.0], top_k=1)[0]["score"], 6))
 
 getting_started
 usage/index
+sparse_and_hybrid_search
 product_quantization
+scalar_quantization
 persistence
+journaling
+saved_index_reference
 metadata_filtering
 utilities
 logging

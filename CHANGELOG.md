@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - An "Upgrading to 0.15.0" section on the upgrading page.
+- Documentation pages on sparse and hybrid search, scalar quantization, journaling with backup and recovery, and the files of a saved index.
 
 ### Changed
 
