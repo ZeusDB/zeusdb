@@ -9,8 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- An "Upgrading to 0.15.0" section on the upgrading page.
+
 ### Changed
 
+- The LangChain and LlamaIndex guides describe `langchain-zeusdb` 0.2.0 and `llama-index-vector-stores-zeusdb` 0.2.0.
 - `sphinx-autobuild` moves from the `docs` extra to the `docs-live` dependency group.
 - The `docs` extra installs its packages on Python 3.13 and later.
 

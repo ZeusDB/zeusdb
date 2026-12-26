@@ -32,8 +32,10 @@ Where the truth comes from, given CI has no sibling checkouts:
   of this one. Their constraints are held in EXPECTED_INTEGRATION_METADATA
   below, and a separate test reads their `pyproject.toml` from the sibling
   checkouts and asserts the table matches, skipping when the checkouts are
-  absent. CI therefore enforces the site against the table, and a developer
-  with the checkouts enforces the table against the packages.
+  absent. test_doc_integrations.py asserts that the table matches the released
+  packages, in a workflow that installs them. CI therefore enforces the site
+  against the table and the table against the packages, and a developer with
+  the checkouts enforces the table against the checkouts.
 """
 
 import importlib.metadata
@@ -71,7 +73,8 @@ SIBLING_PYPROJECTS = {
 }
 
 # What the two integration packages declare. Checked against the sibling
-# checkouts by test_the_expected_integration_metadata_matches_the_checkouts.
+# checkouts by test_the_expected_integration_metadata_matches_the_checkouts, and
+# against the installed packages by test_doc_integrations.py.
 EXPECTED_INTEGRATION_METADATA = {
     "langchain-zeusdb": {
         "python": ">=3.10",

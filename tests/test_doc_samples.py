@@ -13,8 +13,7 @@ Not executed:
   fragments that depend on import order or process environment
 - logging.md, whose samples configure process-global logging state and only
   behave as written in a fresh interpreter
-- the two integration guides, which require an OpenAI key and the integration
-  packages
+- the two integration guides, which test_doc_integrations.py executes
 
 Output comparison is a subsequence match: every non-empty line of the shown
 output must appear in the captured stdout, in order. This tolerates a sample
@@ -31,7 +30,9 @@ read as several.
 """
 
 import ast
+import asyncio
 import builtins
+import inspect
 import io
 import re
 import warnings
@@ -193,6 +194,14 @@ def indent(text: str, prefix: str = "    ") -> str:
     return "\n".join(prefix + line for line in text.splitlines())
 
 
+def execute(code: str, filename: str, namespace: dict):
+    """Run a block, which may await at its top level as a notebook cell does."""
+    compiled = compile(code, filename, "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
+    result = eval(compiled, namespace)
+    if compiled.co_flags & inspect.CO_COROUTINE:
+        asyncio.run(result)
+
+
 def run_page(page: str, blocks: list):
     """Run a page's blocks in order in one namespace; return (lineno, message) failures."""
     namespace = {"__name__": "__main__"}
@@ -205,7 +214,7 @@ def run_page(page: str, blocks: list):
             warnings.simplefilter("ignore")
             with redirect_stdout(captured):
                 try:
-                    exec(compile(code, f"{page}:{lineno}", "exec"), namespace)
+                    execute(code, f"{page}:{lineno}", namespace)
                 except Exception as e:  # noqa: BLE001 - report the sample that broke
                     note = cascade_note(code, namespace, raised_blocks)
                     message = f"sample raised {type(e).__name__}: {e}"
