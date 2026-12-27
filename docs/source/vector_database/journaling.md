@@ -1,6 +1,6 @@
 # Journaling, Backup, and Recovery
 
-A journal records each change to an index on disk as you make it. When a process stops between two saves, `load()` opens the last save and replays the journal over it. `backup()` writes a copy of an index into another directory.
+A journal records each change to an index on disk as you make it. When a process stops between two [saves](persistence.md), `load()` opens the last save and replays the journal over it. `backup()` writes a copy of an index into another directory.
 
 ## Journal an index
 
@@ -29,7 +29,7 @@ print(index.recovery["replayed"])
 1
 ```
 
-The journal holds every kind of change, such as a removal, a metadata update, `clear()`, `rebuild()`, and quantization training. Call `journal_to()` once, when you create the index, and `load()` at each later start of your application.
+The journal holds every kind of change, such as a removal, a metadata update, `clear()`, `rebuild()`, and quantization training. Call `journal_to()` once, when you [create the index](usage/create.md), and `load()` at each later start of your application.
 
 ## Choose a durability policy
 
@@ -165,17 +165,17 @@ These arguments of `load()` apply to a journaled directory. For any other direct
 
 ## Handle errors from a change
 
-In each of these cases, `add()` names the record in `AddResult.errors`, and any other change raises `RuntimeError`.
+In each of these cases, `add()` names the record in [`AddResult.errors`](usage/add.md#check-the-result), and any other change raises `RuntimeError`.
 
 | Case | What happens | What to do |
 |---|---|---|
-| The error names `checkpoint()`. | The index answers searches, and takes changes again after a checkpoint. | Call `checkpoint()`, and make the change again. |
+| The error names `checkpoint()`. | The index answers [searches](usage/search.md), and takes changes again after a checkpoint. | Call `checkpoint()`, and make the change again. |
 | The directory is read-only for the process, and `load()` gave a `RuntimeWarning`. | The index answers searches. | Pass `save()` or `backup()` a directory that the process can write, and load that one. |
 | A process forks while it holds a journaled index. | The parent takes changes, and a change in the child reports an error. | Make each change in the parent. |
 
 ## Statistics
 
-`get_stats()` adds these keys for a journaled index. Each value is a string.
+[`get_stats()`](utilities.md#statistics) adds these keys for a journaled index. Each value is a string.
 
 | Key | Value |
 |---|---|

@@ -1,18 +1,17 @@
 """
 Executes the Python code samples on the documentation site.
 
-The site drifted because nothing executed its samples. This suite extracts
-every ```python fence from the core pages under docs/source, runs each page's
-fences top to bottom in one shared namespace, exactly as a reader pasting them
-in order would, and compares what they print against the *Output* block shown
-on the page.
+This suite extracts every ```python fence from the core pages under
+docs/source, runs each page's fences top to bottom in one shared namespace,
+exactly as a reader pasting them in order would, and compares what they print
+against the *Output* block shown on the page.
 
 Not executed:
 - fences in a language other than python (bash, text, json)
 - fences preceded by an HTML comment `<!-- zeusdb:skip -->`, used for
   fragments that depend on import order or process environment
-- logging.md, whose samples configure process-global logging state and only
-  behave as written in a fresh interpreter
+- logging.md, whose samples test_doc_logging.py executes, each in a fresh
+  interpreter
 - the two integration guides, which test_doc_integrations.py executes
 
 Output comparison is a subsequence match: every non-empty line of the shown

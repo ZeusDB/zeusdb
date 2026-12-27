@@ -1,10 +1,10 @@
 # Scalar Quantization
 
-Scalar quantization stores each value of a vector as one signed byte, in place of a four-byte float. The index fits one scale for each dimension from your records, and multiplies a byte by its scale to decode it. Scalar quantization works under every metric: `cosine`, `l2`, `l1`, and `dot`.
+Scalar quantization stores each value of a vector as one signed byte, in place of a four-byte float. The index fits one scale for each dimension from your records, and multiplies a byte by its scale to decode it. Scalar quantization works under every metric (`cosine`, `l2`, `l1`, and `dot`), and [Choose a type of quantization](product_quantization.md#choose-a-type-of-quantization) compares it with product quantization.
 
 ## Create a scalar quantized index
 
-Pass `{"type": "int8"}` to `create()` as the `quantization_config`, with a `training_size`. The `add()` call that brings the index to `training_size` records trains it. Training fits the scales, and converts every vector in the index.
+Pass `{"type": "int8"}` to [`create()`](usage/create.md) as the `quantization_config`, with a `training_size`. The [`add()`](usage/add.md) call that brings the index to `training_size` records trains it. Training fits the scales, and converts every vector in the index.
 
 ```python
 import numpy as np
@@ -45,7 +45,7 @@ Training changes what the index holds, and what a search scores.
 | `raw_collecting_for_training` | Full-precision vectors | The full-precision vectors |
 | `quantized_active` | One byte for each value | The decoded vectors |
 
-After training, `get_records()` and `search(return_vector=True)` return the decoded vectors.
+After training, [`get_records()`](utilities.md#read-records-by-id) and [`search(return_vector=True)`](usage/search.md) return the decoded vectors.
 
 ## Configuration
 
@@ -108,7 +108,7 @@ A count that climbs as you add records means that they reach past the training r
 
 ## Statistics
 
-These keys of `get_stats()` describe a scalar quantized index. Each value is a string.
+These keys of [`get_stats()`](utilities.md#statistics) describe a scalar quantized index, beside the [keys that both types of quantization share](product_quantization.md#statistics). Each value is a string.
 
 | Key | Value |
 |---|---|

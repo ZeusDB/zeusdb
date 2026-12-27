@@ -1,117 +1,115 @@
 # ZeusDB Vector Database
 
-ZeusDB Vector Database is a high-performance, Rust-powered vector database built for fast and scalable similarity search across high-dimensional embeddings. Designed for modern machine learning and AI workloads, it provides efficient approximate nearest neighbor (ANN) search, supports real-time querying at scale, and seamlessly transitions from in-memory performance to durable disk persistence.
+ZeusDB Vector Database holds vectors with their metadata in an index, and finds the records nearest to a query. An index is a Hierarchical Navigable Small World (HNSW) graph, which finds near records by comparing the query with a part of them.
 
-Whether you're powering document search, enabling natural language interfaces, or building custom vector-based tools, ZeusDB offers a lightweight, extensible foundation for high-performance vector retrieval. It’s also well-suited for Retrieval-Augmented Generation (RAG) pipelines, where fast and semantically rich context retrieval is critical to enhancing large language model (LLM) responses.
+## Features
 
-<br/>
+ZeusDB Vector Database gives you these features.
 
-## ⭐ Features
+- Vector search through an HNSW graph, under four distance metrics
+- Text search, ranked by BM25, with a built-in tokenizer or your own
+- Hybrid search, which fuses the results of vector and text search into one ranking
+- Metadata filters, with comparison, list, text, and Boolean operators
+- Product quantization and scalar quantization, which turn each vector into a smaller code
+- Input from Python lists or NumPy arrays, one record or a batch at a time
+- Saved indexes that load with the same results
+- A journal that replays the changes made after the last save
+- Logs in readable text or JSON, to the console or to a file
+- An engine in Rust that runs inside your Python process, and searches from several threads at once
 
-*"Start fast. Tune deep. Build for any scale."*
+## Supported Distance Metrics
 
-🐍 User-friendly Python API for adding vectors and running similarity searches
+The `space` argument of `create()` sets the metric of an index, in upper or lower case.
 
-🔥 High-performance Rust backend optimized for speed and concurrency
+| `space` | Distance | Quantization that it works with |
+|---|---|---|
+| `"cosine"`, the default | 1 minus the cosine similarity | [Product](product_quantization.md) and [scalar](scalar_quantization.md) |
+| `"l2"` | The Euclidean distance | Product and scalar |
+| `"l1"` | The Manhattan distance | Scalar |
+| `"dot"` | 1 minus the inner product | Scalar |
 
-🔍 Approximate Nearest Neighbor (ANN) search using HNSW for lightning fast results
+### When to use `dot`
 
-📦 Product Quantization (PQ) for compact storage, with reranking to hold accuracy
-
-📥 Flexible input formats, including native Python types and NumPy arrays
-
-🗂️ Metadata filtering for precise and contextual querying, with boolean composition and indexed fields
-
-💾 Save and reload full indexes, metadata, and quantized vectors across systems, atomically and verified
-
-📝 Enterprise-grade logging with flexible formats and output targets
-
-<br/>
-
-## ✅ Supported Distance Metrics
-
-ZeusDB Vector Database supports the following metrics for vector similarity search. All metric names are case-insensitive, so "cosine", "COSINE", and "Cosine" are treated identically.
-
-| Metric | Description                          | Accepted Values (case-insensitive)  | Quantization |
-|--------|--------------------------------------|--------|--------|
-| cosine | Cosine Distance (1 - Cosine Similarity) | "cosine", "COSINE", "Cosine" | supported |
-| l1     | Manhattan distance                   | "l1", "L1" | refused |
-| l2     | Euclidean distance                 | "l2", "L2" | supported |
-| dot    | Inner product, reported as 1 - dot | "dot", "DOT" | refused |
-
-`create()` raises on a refused pair rather than building an index that ranks by the wrong quantity, and `load()` refuses a saved directory that pairs them. See [Metrics that cannot be quantized](#metrics-that-cannot-be-quantized).
-
-### 🎯 When to use `dot`
-
-Use `dot` when the length of a vector should count towards the ranking, which is what a recommender's item and user embeddings usually do and what a model trained with an inner product objective produces. Use `cosine` when only direction matters.
+Use `dot` where the length of a vector counts toward the ranking, as it does for many recommenders. Use `cosine` where only the direction counts.
 
 ```python
 from zeusdb import VectorDatabase
 
-index = VectorDatabase().create("hnsw", dim=4, space="dot")
-index.add({"id": "long", "values": [3.0, 0.0, 0.0, 0.0]})
-index.add({"id": "unit", "values": [1.0, 0.0, 0.0, 0.0]})
-print([(r["id"], round(r["score"], 2)) for r in index.search([1.0, 0.0, 0.0, 0.0], top_k=2)])
+vdb = VectorDatabase()
+index = vdb.create("hnsw", dim=4, space="dot")
+index.add([
+    {"id": "long", "values": [3.0, 0.0, 0.0, 0.0]},
+    {"id": "short", "values": [1.0, 0.0, 0.0, 0.0]},
+])
+
+for hit in index.search([1.0, 0.0, 0.0, 0.0], top_k=2):
+    print(hit["id"], hit["score"])
 ```
 
 *Output*
 ```text
-[('long', -2.0), ('unit', 0.0)]
+long -2.0
+short 0.0
 ```
 
-Three things follow from `dot` being an inner product rather than a metric.
+Under `dot`, a score below 0 means an inner product above 1, and `1 - score` gives the inner product back.
 
-- **The score is `1 - dot`, so lower is still better.** Recover the inner product as `1 - score`.
-- **Scores can be negative**, whenever the inner product is above one. No other metric here produces one.
-- **A vector need not be its own nearest neighbour**, because a longer vector pointing much the same way scores lower.
+## Scores
 
-`dot` cannot be combined with `quantization_config`. See [Metrics that cannot be quantized](#metrics-that-cannot-be-quantized).
+The score of a `search()` hit is a distance, so a lower score is a better match. The metric sets the score of a vector identical to the query, and the form in which the index stores a vector.
 
-### 📏 Scores vs Distances 
+| `space` | Score of a vector identical to the query | The index stores |
+|---|---|---|
+| `"cosine"` | 0.0, within floating-point rounding, or 1.0 for a vector of zeros | The vector at unit length |
+| `"l2"` and `"l1"` | 0.0 | The vector that you gave, in `float32` |
+| `"dot"` | 1 minus its squared length | The vector that you gave, in `float32` |
 
-All distance metrics in ZeusDB Vector Database return distance values, not similarity scores:
-
- - Lower values = more similar
- - A vector identical to the query scores 0.0, or a value within floating point error of it
-
-This applies to all distance types, including cosine. `dot` is the one exception to the zero, because its score is `1 - dot` and an inner product above one takes it below zero.
-
-Under `cosine`, vectors are normalized to unit length when they are stored. A vector you read back with `return_vector=True` or `get_records()` is therefore the normalized form, not the values you supplied. Under `l1`, `l2` and `dot` the values are stored unchanged.
-
-A zero vector has no direction, so under `cosine` it sits at distance 1.0 from everything, including itself.
-
-**On a quantized index the score is a distance to the record's reconstruction, not to the vector you inserted.** Under `l2` it is the euclidean distance to that reconstruction and under `cosine` it is the cosine distance to it, so either way the number is on the scale a raw index of the same space reports and the two are comparable. It is not equal to the raw score, because the index no longer holds the vector you gave it, and the difference is the quantization error. Rerank replaces it with an exact distance to the raw vector, and it is on by default for `quantized_with_raw`. See [Product Quantization](product_quantization.md).
-
-```python
-index = VectorDatabase().create("hnsw", dim=4, space="cosine")
-index.add({"id": "a", "values": [1.0, 0.0, 0.0, 0.0]})
-print(round(index.search([1.0, 0.0, 0.0, 0.0], top_k=1)[0]["score"], 6))
-```
-
-*Output*
-```text
-0.0
-```
-
-<br/>
-
-
+A quantized index can score and return decoded vectors, as [Product Quantization](product_quantization.md#choose-a-storage-mode) and [Scalar Quantization](scalar_quantization.md#create-a-scalar-quantized-index) describe.
 
 ```{toctree}
 :maxdepth: 2
 :hidden:
+:caption: Get started
 
 getting_started
 usage/index
+```
+
+```{toctree}
+:maxdepth: 2
+:hidden:
+:caption: Search
+
 sparse_and_hybrid_search
+metadata_filtering
+```
+
+```{toctree}
+:maxdepth: 2
+:hidden:
+:caption: Storage
+
 product_quantization
 scalar_quantization
 persistence
 journaling
 saved_index_reference
-metadata_filtering
+```
+
+```{toctree}
+:maxdepth: 2
+:hidden:
+:caption: Operations
+
 utilities
 logging
+```
+
+```{toctree}
+:maxdepth: 2
+:hidden:
+:caption: Resources
+
 upgrading
 integrations/index
 ```

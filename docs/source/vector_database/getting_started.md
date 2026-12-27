@@ -1,67 +1,78 @@
 # Getting Started
 
-This guide will help you get up and running quickly with high-performance vector similarity search.
+In this tutorial, you install ZeusDB, add five records to an index, and find the two records nearest to a query.
 
-## 📦 Installation
+## Install ZeusDB
 
-You can install ZeusDB with 'uv' or alternatively using 'pip'.
+Install the `zeusdb` package with pip.
 
-Recommended (with uv):
-```bash
-uv pip install zeusdb
-```
-
-Alternatively (just with pip):
 ```bash
 pip install zeusdb
 ```
 
-<br />
+## Create an index
 
-## 🔥 Quick Start Example
-
-Here's a complete example showing the core functionality of ZeusDB Vector Database:
-
+Create an index for vectors of 8 values.
 
 ```python
-# Import the vector database module
 from zeusdb import VectorDatabase
 
-# Instantiate the VectorDatabase class
 vdb = VectorDatabase()
+index = vdb.create("hnsw", dim=8)
+print(index.info())
+```
 
-# Initialize and set up the database resources
-index = vdb.create(index_type="hnsw", dim=8)
+*Output*
+```text
+HNSWIndex(dim=8, space=cosine, m=16, ef_construction=200, expected_size=10000, vectors=0, quantization=none)
+```
 
-# Vector embeddings with accompanying ID's and Metadata
-records = [
+## Add records
+
+Give each record an ID, the values of its vector, and its metadata.
+
+```python
+result = index.add([
     {"id": "doc_001", "values": [0.1, 0.2, 0.3, 0.1, 0.4, 0.2, 0.6, 0.7], "metadata": {"author": "Alice"}},
     {"id": "doc_002", "values": [0.9, 0.1, 0.4, 0.2, 0.8, 0.5, 0.3, 0.9], "metadata": {"author": "Bob"}},
     {"id": "doc_003", "values": [0.11, 0.21, 0.31, 0.15, 0.41, 0.22, 0.61, 0.72], "metadata": {"author": "Alice"}},
     {"id": "doc_004", "values": [0.85, 0.15, 0.42, 0.27, 0.83, 0.52, 0.33, 0.95], "metadata": {"author": "Bob"}},
     {"id": "doc_005", "values": [0.12, 0.22, 0.33, 0.13, 0.45, 0.23, 0.65, 0.71], "metadata": {"author": "Alice"}},
-]
-
-# Upload records using the `add()` method
-add_result = index.add(records)
-print(add_result.summary())
-
-# Perform a similarity search and print the top 2 results
-query_vector = [0.1, 0.2, 0.3, 0.1, 0.4, 0.2, 0.6, 0.7]
-
-results = index.search(vector=query_vector, filter=None, top_k=2)
-
-for i, res in enumerate(results, 1):
-    print(f"{i}. ID: {res['id']}, Score: {res['score']:.6f}, Metadata: {res['metadata']}")
+])
+print(result.summary())
 ```
 
-*Results Output:*
+*Output*
 ```text
 5 inserted, 0 errors
-1. ID: doc_001, Score: 0.000000, Metadata: {'author': 'Alice'}
-2. ID: doc_003, Score: 0.000988, Metadata: {'author': 'Alice'}
 ```
 
-`add_result.summary()` returns a plain ASCII string, so it prints on any console encoding. The same counts are on `add_result.total_inserted` and `add_result.total_errors` if you want the numbers rather than the sentence.
+## Search the index
 
-Scores are distances, so lower means more similar. A vector identical to the query scores 0.0, or a value within floating point error of it.
+Search for the two records nearest to a query vector.
+
+```python
+query = [0.1, 0.2, 0.3, 0.1, 0.4, 0.2, 0.6, 0.7]
+
+for hit in index.search(query, top_k=2):
+    print(hit["id"], round(hit["score"], 6), hit["metadata"])
+```
+
+*Output*
+```text
+doc_001 0.0 {'author': 'Alice'}
+doc_003 0.000988 {'author': 'Alice'}
+```
+
+A score is a distance, so the first hit is the nearest. The vector of `doc_001` is the query itself, at a distance of 0.
+
+## Next steps
+
+Read one of these pages next.
+
+| To | Read |
+|---|---|
+| Choose the settings of an index | [Create an Index](usage/create.md) |
+| Limit a search to some of the records | [Metadata Filtering](metadata_filtering.md) |
+| Search text | [Sparse and Hybrid Search](sparse_and_hybrid_search.md) |
+| Keep the index on disk | [Persistence](persistence.md) |

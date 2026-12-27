@@ -185,7 +185,7 @@ print(quantized_store.info())
 HNSWIndex(dim=1536, space=cosine, m=32, ef_construction=200, expected_size=50000, vectors=0, quantization=pq(subvectors=48, bits=8, untrained, inactive, compression=128.0x))
 ```
 
-After training, a search ranks by the compressed vectors, so its results can leave out many of the nearest documents. [Product Quantization](../product_quantization.md) covers training, the settings, and the trade-offs.
+After training, a search ranks by the compressed vectors, so its results can miss many of the nearest documents. To find more of them, set the `storage_mode` that keeps the full-precision vectors, as [Product Quantization](../product_quantization.md#choose-a-storage-mode) describes.
 
 ### Persistence
 
@@ -219,7 +219,7 @@ store peek: [('doc-1', {'source': 'docs', 'text': 'ZeusDB stores vectors'}), ('d
 | `save_index` | `True` | ZeusDB's error, such as `RuntimeError` for a path that holds a file |
 | `load_index` | The loaded store | `RuntimeError`, with ZeusDB's error as its cause |
 
-[Persistence](../persistence.md) describes the directory and what a save holds. [Upgrading](../upgrading.md#directories-saved-by-earlier-releases) covers a directory that an earlier release saved.
+[Persistence](../persistence.md) covers saves and loads, and the [Saved Index Reference](../saved_index_reference.md) describes the directory. [Upgrading](../upgrading.md#directories-saved-by-earlier-releases) covers a directory that an earlier release saved.
 
 ### Advanced Search Options
 
@@ -551,7 +551,7 @@ Found 2 documents
 
 ## Error Handling
 
-Errors from ZeusDB reach your code as exceptions. Adding documents raises `ValueError`, before it stores any of them, where a metadata value has a type that ZeusDB does not store.
+Errors from ZeusDB reach your code as exceptions. Adding documents raises `ValueError`, before it stores any of them, for a metadata value of a type such as `date`. Convert the value to one of the types that the message lists.
 
 ```python
 from datetime import date

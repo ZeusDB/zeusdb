@@ -2,8 +2,8 @@
 
 Two packages connect ZeusDB to AI frameworks. Each provides a `ZeusDBVectorStore` that implements the framework's vector store interface.
 
-- ✅ **[LangChain](langchain.md)**: Similarity and MMR search, metadata filtering, quantization, persistence, and async support.
-- ✅ **[LlamaIndex](llamaindex.md)**: Direct queries, MMR search, metadata filtering with `AND`, `OR`, and `NOT`, deletion by document, quantization, persistence, and async support.
+- **[LangChain](langchain.md)**: Similarity and MMR search, metadata filtering, quantization, persistence, and async support.
+- **[LlamaIndex](llamaindex.md)**: Direct queries, MMR search, metadata filtering with `AND`, `OR`, and `NOT`, deletion by document, quantization, persistence, and async support.
 
 ## Compatibility
 

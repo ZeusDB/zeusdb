@@ -1,6 +1,6 @@
 # Saved Index Reference
 
-`save()`, `checkpoint()`, and `backup()` each write an index as a directory. This page lists the files of that directory, the keys of its manifest, and what `load()` checks.
+[`save()`](persistence.md), `checkpoint()`, and `backup()` each write an index as a directory. This page lists the files of that directory, the keys of its manifest, and what [`load()`](persistence.md#load-an-index) checks.
 
 ## Files
 
@@ -36,10 +36,10 @@ spaces/sparse/terms.zdbdict
 | File | Written for | What it holds |
 |---|---|---|
 | `manifest.json` | Every index | The [manifest](#the-manifest) |
-| `config.json` | Every index | The settings of the index, and its index-level metadata |
+| `config.json` | Every index | The [settings](usage/create.md#arguments-of-create) of the index, and its [index-level metadata](utilities.md#describe-an-index-with-metadata-of-its-own) |
 | `mappings.bin` | Every index | The record IDs |
 | `metadata.json` | Every index | The metadata of the records |
-| `hnsw_index.zdbgraph` | An index with records | The graph, and the vector or the quantized code of each record |
+| `hnsw_index.zdbgraph` | An index with [records](usage/add.md) | The graph, and the vector or the quantized code of each record |
 | `quantization.json` | An index with a `quantization_config` | The quantization settings, and whether the index has trained |
 | `pq_centroids.bin` | A trained index with product quantization | The centroids |
 | `vectors.bin` | The same, with the storage mode `quantized_with_raw` | The full-precision vectors |
@@ -81,7 +81,7 @@ spaces/sparse/terms.zdbdict ['bytes']
 | `total_vectors` | The number of records |
 | `index_type` | `HNSW` |
 | `has_quantization` and `quantization_trained` | Whether the index has a `quantization_config`, and whether it has trained |
-| `storage_mode` | What `get_storage_mode()` returns |
+| `storage_mode` | What [`get_storage_mode()`](utilities.md#follow-the-training-of-a-quantized-index) returns |
 | `files_included` | The files that the save wrote beside `manifest.json` |
 | `files_excluded` | Files that a save writes for other indexes, such as `vectors.bin` |
 | `file_digests` | The length of each file in bytes, and a checksum of each JSON file |
@@ -105,7 +105,7 @@ The mark of a feature says what `load()` does in a release older than the featur
 | Mark | What `load()` does |
 |---|---|
 | `incompatible` | It raises `RuntimeError`. Upgrade `zeusdb` to open the directory. |
-| `read_only` | It gives a `RuntimeWarning`, and opens the index for searches. Upgrade `zeusdb` to change or save the index. |
+| `read_only` | It gives a `RuntimeWarning`, and opens the index for [searches](usage/search.md). Upgrade `zeusdb` to change or save the index. |
 | `compatible` | It opens the index, and the next save writes the features that the release knows. |
 
 ## Identity
