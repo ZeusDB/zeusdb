@@ -74,21 +74,16 @@ Whether you're powering document search, enabling natural language interfaces, o
 
 *"Start fast. Tune deep. Build for any scale."*
 
-🐍 User-friendly Python API for adding vectors and running similarity searches
-
-🔥 High-performance Rust backend optimized for speed and concurrency
-
-🔍 Approximate Nearest Neighbor (ANN) search using HNSW for lightning fast results
-
-📦 Product Quantization (PQ) for compact storage of large indexes
-
-📥 Flexible input formats, including native Python types and NumPy arrays
-
-🗂️ Metadata filtering for precise and contextual querying
-
-💾 Save and reload full indexes, metadata, and quantized vectors across systems
-
-📝 Enterprise-grade logging with flexible formats and output targets
+- Vector search through an HNSW graph, under four distance metrics
+- Text search, ranked by BM25, with a built-in tokenizer or your own
+- Hybrid search, which fuses the results of vector and text search into one ranking
+- Metadata filters, with comparison, list, text, and Boolean operators
+- Product quantization and scalar quantization, which turn each vector into a smaller code
+- Input from Python lists or NumPy arrays, one record or a batch at a time
+- Saved indexes that load with the same results
+- A journal that replays the changes made after the last save
+- Logs in readable text or JSON, to the console or to a file
+- An engine in Rust that runs inside your Python process, and searches from several threads at once
 
 <br/>
 

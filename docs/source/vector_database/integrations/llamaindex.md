@@ -239,7 +239,7 @@ for r in filtered_results:
 | `TEXT_MATCH` | Is a string that contains the filter's text, in the same case |
 | `IS_EMPTY` | Is absent, `None`, an empty string, or an empty list |
 
-Combine filters with `FilterCondition.AND`, `OR`, or `NOT`, and nest `MetadataFilters` to group them. A filter that ZeusDB cannot evaluate raises `ValueError`, such as `TEXT_MATCH_INSENSITIVE` or a range on a string.
+Combine filters with `FilterCondition.AND`, `OR`, or `NOT`, and nest `MetadataFilters` to group them. `TEXT_MATCH_INSENSITIVE` and a range on a string raise `ValueError`, so use `TEXT_MATCH` on a lowercase copy of the text, and a number for a range.
 
 ### Persistence
 
@@ -287,7 +287,7 @@ Vector count: 3
 | `load_index` | The loaded store | ZeusDB's error, such as `FileNotFoundError` for a path that does not exist |
 | `from_persist_dir` | The loaded store | The errors of `load_index` |
 
-[Persistence](../persistence.md) describes the directory and what a save holds. [Upgrading](../upgrading.md#directories-saved-by-earlier-releases) covers a directory that an earlier release saved.
+[Persistence](../persistence.md) covers saves and loads, and the [Saved Index Reference](../saved_index_reference.md) describes the directory. [Upgrading](../upgrading.md#directories-saved-by-earlier-releases) covers a directory that an earlier release saved.
 
 ### Memory-Efficient Setup with Quantization
 
@@ -318,7 +318,7 @@ Training progress: 0.0%
 Storage mode: raw_collecting_for_training
 ```
 
-After training, a search ranks by the compressed vectors, so its results can leave out many of the nearest nodes. [Product Quantization](../product_quantization.md) covers training, the settings, and the trade-offs.
+After training, a search ranks by the compressed vectors, so its results can miss many of the nearest nodes. To find more of them, set the `storage_mode` that keeps the full-precision vectors, as [Product Quantization](../product_quantization.md#choose-a-storage-mode) describes.
 
 ### Delete Operations
 
@@ -518,7 +518,7 @@ Found 2 nodes
 
 ## Error Handling
 
-Errors from ZeusDB reach your code as exceptions. Adding nodes raises `ValueError`, before it stores any of them, where a metadata value has a type that ZeusDB does not store.
+Errors from ZeusDB reach your code as exceptions. Adding nodes raises `ValueError`, before it stores any of them, for a metadata value of a type such as `date`. Convert the value to one of the types that the message lists.
 
 ```python
 from datetime import date

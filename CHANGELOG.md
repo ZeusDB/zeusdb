@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The documentation pages have new text, tables, and samples, and the menu groups them.
+- The README lists ten features of `zeusdb-vector-database`.
 - The LangChain and LlamaIndex guides describe `langchain-zeusdb` 0.2.0 and `llama-index-vector-stores-zeusdb` 0.2.0.
 - `sphinx-autobuild` moves from the `docs` extra to the `docs-live` dependency group.
 - The `docs` extra installs its packages on Python 3.13 and later.

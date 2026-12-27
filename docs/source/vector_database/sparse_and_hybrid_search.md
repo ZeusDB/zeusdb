@@ -111,7 +111,7 @@ Pass `load()` the callable that split the records, so that the terms of a query 
 
 ## Add text and sparse vectors
 
-Each form of input to `add()` has a key for the sparse space.
+Each form of input to [`add()`](usage/add.md) has a key for the sparse space.
 
 | Input | Text | Sparse vectors |
 |---|---|---|
@@ -122,7 +122,7 @@ The key is optional: a search of the sparse space covers the records that have i
 
 ## Declare a sparse space
 
-The `sparse` argument of `create()` is a `dict` of these keys.
+The `sparse` argument of [`create()`](usage/create.md#arguments-of-create) is a `dict` of these keys.
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -152,7 +152,7 @@ Each arm is a `dict` that holds one query, and any options for it.
 
 | Query | Options |
 |---|---|
-| `vector`, a dense vector | `ef_search` and `rerank`, as `search()` takes them |
+| `vector`, a dense vector | `ef_search` and `rerank`, as [`search()`](usage/search.md#arguments-of-search) takes them |
 | `text`, a `str`, or `sparse`, a `dict` of `dims` and `values` | `idf`, which says where `bm25` counts the rarity of a term. `"corpus"`, the default, counts over the records that the filter admits, and `"global"` over every record. |
 
 ### Hits
@@ -189,13 +189,13 @@ print(plan["fusion"])
 
 | Key | Value |
 |---|---|
-| `admit` | How the query applies the filter. The shape `all` admits every record, and `bitmap` reads the columns of `indexed_fields`. The shapes `sorted`, `bounded`, and `predicate` read the metadata of records, for a filter that names a field outside `indexed_fields`. |
+| `admit` | How the query applies the filter. The shape `all` admits every record, and `bitmap` reads the columns of [`indexed_fields`](metadata_filtering.md#declaring-the-fields-you-filter-on). The shapes `sorted`, `bounded`, and `predicate` read the metadata of records, for a filter that names a field outside `indexed_fields`. |
 | `arms` | One `dict` for each arm. The space `default` holds the dense vectors. `exact` is `True` where the arm scores every record that the filter admits, and `False` where it searches the graph. `cost_ns` estimates the work of the arm, to compare the arms of one query. |
 | `fusion` | The fusion, or `None` for one arm |
 
 ## Statistics
 
-`get_stats()` adds these keys for an index with a sparse space. Each value is a string.
+[`get_stats()`](utilities.md#statistics) adds these keys for an index with a sparse space. Each value is a string.
 
 | Key | Value |
 |---|---|
